@@ -7,6 +7,7 @@ const DIMS: string[] = ['日', '月', '季', '年']
 @Component
 export struct StatsPage {
   @Prop records: RecordItem[] = []
+  bottomPadding: number = 80
   @State dim: number = 1 // 默认月
 
   /** 当前维度的日期前缀匹配 */
@@ -99,8 +100,9 @@ export struct StatsPage {
     }
     .layoutWeight(1)
     .padding(10)
-    .borderRadius(12)
+    .borderRadius(14)
     .backgroundColor(Theme.card)
+    .shadow(Theme.softShadow)
   }
 
   build() {
@@ -162,8 +164,9 @@ export struct StatsPage {
             .margin({ top: 8 })
           }
           .padding(12)
-          .borderRadius(12)
+          .borderRadius(14)
           .backgroundColor(Theme.card)
+          .shadow(Theme.softShadow)
           .margin({ top: 8, left: 16, right: 16 })
           .alignItems(HorizontalAlign.Start)
 
@@ -196,9 +199,10 @@ export struct StatsPage {
             .margin({ top: 8 })
           }
           .padding(12)
-          .borderRadius(12)
+          .borderRadius(14)
           .backgroundColor(Theme.card)
-          .margin({ top: 8, left: 16, right: 16, bottom: 16 })
+          .shadow(Theme.softShadow)
+          .margin({ top: 8, left: 16, right: 16, bottom: this.bottomPadding + 12 })
           .alignItems(HorizontalAlign.Start)
         }
         .width('100%')

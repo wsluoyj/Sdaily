@@ -7,9 +7,23 @@ import { RecordItem, Partner, PrefKeys } from './RecordTypes'
  */
 export class Db {
   private static store: relationalStore.RdbStore | null = null
+  private static ready: Promise<void> | null = null
 
-  static async init(ctx: common.Context): Promise<void> {
-    if (Db.store !== null) return
+  static init(ctx: common.Context): Promise<void> {
+    if (Db.ready !== null) {
+      return Db.ready
+    }
+    Db.ready = Db.doInit(ctx)
+    return Db.ready
+  }
+
+  static async whenReady(): Promise<void> {
+    if (Db.ready !== null) {
+      await Db.ready
+    }
+  }
+
+  private static async doInit(ctx: common.Context): Promise<void> {
     const cfg: relationalStore.StoreConfig = {
       name: 'sdaily.db',
       securityLevel: relationalStore.SecurityLevel.S3
@@ -107,6 +121,37 @@ export class Db {
     const pred = new relationalStore.RdbPredicates('records')
     pred.equalTo('id', id)
     await Db.store!.delete(pred)
+  }
+
+  /** 恢复备份：单事务整体替换（保留原 id；不动 settings） */
+  static async replaceAll(partners: Partner[], records: RecordItem[]): Promise<void> {
+    const s = Db.store!
+    s.beginTransaction()
+    try {
+      await s.executeSql('DELETE FROM records')
+      await s.executeSql('DELETE FROM partners')
+      for (const p of partners) {
+        const pb: relationalStore.ValuesBucket = {
+          'id': p.id, 'name': p.name, 'archived': p.archived ? 1 : 0, 'created': p.created
+        }
+        await s.insert('partners', pb)
+      }
+      for (const r of records) {
+        const rb: relationalStore.ValuesBucket = {
+          'id': r.id, 'date': r.date, 'time': r.time, 'method': r.method,
+          'toys': r.toys ? 1 : 0, 'durationMin': r.durationMin, 'rating': r.rating,
+          'partnerId': r.partnerId, 'partnerName': r.partnerName,
+          'location': r.location, 'internal': r.internal,
+          'protectedAct': r.protectedAct ? 1 : 0, 'note': r.note,
+          'created': r.created, 'updated': r.updated
+        }
+        await s.insert('records', rb)
+      }
+      s.commit()
+    } catch (e) {
+      s.rollBack()
+      throw new Error('恢复备份失败，数据已回滚')
+    }
   }
 
   /** 按日期倒序取全部记录 */

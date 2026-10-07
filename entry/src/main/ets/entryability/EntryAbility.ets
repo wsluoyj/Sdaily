@@ -6,9 +6,21 @@ import { Db } from '../model/Db'
 export default class EntryAbility extends UIAbility {
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     hilog.info(0x0000, 'Sdaily', 'onCreate')
+    AppStorage.setOrCreate('appLocked', false)
     Db.init(this.context).catch((e: Error) => {
       hilog.error(0x0000, 'Sdaily', 'db init failed: %{public}s', e.message)
     })
+  }
+
+  onForeground(): void {
+    // 回前台重新加锁（与安卓端一致，配置变更不会重建 Ability，不会误触发）
+    Db.whenReady().then(() => {
+      Db.getLockEnabled().then((on: boolean) => {
+        if (on) {
+          AppStorage.setOrCreate('appLocked', true)
+        }
+      })
+    }).catch(() => {})
   }
 
   onWindowStageCreate(windowStage: window.WindowStage): void {

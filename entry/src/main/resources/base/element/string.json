@@ -2,6 +2,8 @@
   "string": [
     { "name": "module_desc", "value": "Sdaily 主模块" },
     { "name": "ability_desc", "value": "Sdaily 主能力" },
-    { "name": "app_name", "value": "私迹" }
+    { "name": "app_name", "value": "私迹" },
+    { "name": "EntryAbility_desc", "value": "Sdaily 主能力" },
+    { "name": "EntryAbility_label", "value": "私迹" }
   ]
 }

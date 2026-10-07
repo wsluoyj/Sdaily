@@ -1,12 +1,50 @@
 import { RecordItem } from '../model/RecordTypes'
 import { Db } from '../model/Db'
+import { Theme } from '../theme/Theme'
+import { AppIcon, MIcon } from '../theme/AppIcons'
 import { HomePage } from './HomePage'
 import { StatsPage } from './StatsPage'
 import { CalendarPage } from './CalendarPage'
 import { MinePage } from './MinePage'
 import { RecordPage } from './RecordPage'
+import { LockGate } from '../components/LockGate'
+import { window } from '@kit.ArkUI'
 
-const TAB_NAMES: string[] = ['首页', '统计', '日历', '我的']
+@Component
+struct BarItem {
+  index: number = 0
+  label: string = ''
+  icon: string = ''
+  @Prop selected: boolean = false
+  onTap: (i: number) => void = () => {}
+  @State pressed: boolean = false
+
+  build() {
+    Row() {
+      MIcon({ name: this.icon, iconSize: 22, color: this.selected ? Theme.primary : Theme.textSub })
+      Text(this.label)
+        .fontSize(12)
+        .fontWeight(this.selected ? FontWeight.Medium : FontWeight.Normal)
+        .fontColor(this.selected ? Theme.primary : Theme.textSub)
+        .margin({ left: 5 })
+    }
+    .padding({ left: 14, right: 14, top: 8, bottom: 8 })
+    .borderRadius(20)
+    .backgroundColor(this.selected ? Theme.primaryContainer : Color.Transparent)
+    .scale({ x: this.pressed ? 0.92 : 1, y: this.pressed ? 0.92 : 1 })
+    .animation({ duration: 120, curve: Curve.EaseOut })
+    .onTouch((event: TouchEvent) => {
+      if (event.type === TouchType.Down) {
+        animateTo({ duration: 120, curve: Curve.EaseOut }, () => { this.pressed = true })
+      } else if (event.type === TouchType.Up || event.type === TouchType.Cancel) {
+        animateTo({ duration: 160, curve: Curve.EaseOut }, () => { this.pressed = false })
+        if (event.type === TouchType.Up) {
+          this.onTap(this.index)
+        }
+      }
+    })
+  }
+}
 
 @Entry
 @Component
@@ -15,116 +53,188 @@ struct Index {
   @State records: RecordItem[] = []
   @State showEditor: boolean = false
   @State editing: RecordItem | null = null
+  @State safeBottom: number = 0
+  @StorageProp('appLocked') appLocked: boolean = false
+  private barHeight: number = 62
 
   aboutToAppear(): void {
     this.reload()
+    Db.whenReady().then(() => {
+      Db.getLockEnabled().then((on: boolean) => {
+        if (on) {
+          AppStorage.setOrCreate('appLocked', true)
+        }
+      })
+    })
+    const ctx = getContext(this)
+    window.getLastWindow(ctx).then((win: window.Window) => {
+      const area = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM)
+      this.safeBottom = px2vp(area.bottomRect.height)
+    }).catch(() => {})
   }
 
   reload(): void {
-    Db.listRecords().then((list: RecordItem[]) => {
-      this.records = list
+    Db.whenReady().then(() => {
+      Db.listRecords().then((list: RecordItem[]) => {
+        this.records = list
+      })
     })
   }
 
-  @Builder
-  TabItem(index: number, label: string, icon: ResourceStr) {
-    Column() {
-      Text(icon)
-        .fontSize(22)
-        .fontColor(this.curTab === index ? '#6FA287' : '#A9B5AB')
-      Text(label)
-        .fontSize(11)
-        .margin({ top: 1 })
-        .fontColor(this.curTab === index ? '#6FA287' : '#A9B5AB')
-    }
-    .layoutWeight(1)
-    .height('100%')
-    .justifyContent(FlexAlign.Center)
-    .onClick(() => {
-      this.curTab = index
+  switchTab(i: number): void {
+    animateTo({ duration: 220, curve: Curve.EaseInOut }, () => {
+      this.curTab = i
+    })
+  }
+
+  toggleEditor(): void {
+    // 点击切换：首次打开，再次点击关闭
+    animateTo({ duration: 240, curve: Curve.EaseInOut }, () => {
+      this.showEditor = !this.showEditor
+      if (this.showEditor) {
+        this.editing = null
+      }
+    })
+  }
+
+  openEditor(r: RecordItem | null): void {
+    animateTo({ duration: 240, curve: Curve.EaseInOut }, () => {
+      this.editing = r
+      this.showEditor = true
+    })
+  }
+
+  closeEditor(): void {
+    animateTo({ duration: 220, curve: Curve.EaseInOut }, () => {
+      this.showEditor = false
     })
   }
 
   @Builder
   BottomBar() {
-    Row() {
-      this.TabItem(0, '首页', '⌂')
-      this.TabItem(1, '统计', '◷')
-      // 中央 + 按钮：完全嵌入底栏内、垂直居中
-      Column() {
-        Text('+')
-          .fontSize(26)
-          .fontColor('#FFFFFF')
-          .width(46)
-          .height(46)
-          .borderRadius(23)
-          .backgroundColor('#6FA287')
-          .textAlign(TextAlign.Center)
+    Column() {
+      Row() {
+        // 左：首页 / 统计
+        Row() {
+          BarItem({ index: 0, label: '首页', icon: AppIcon.HOME, selected: !this.showEditor && this.curTab === 0, onTap: (i: number) => { this.closeEditor(); this.switchTab(i) } })
+        }
+        .layoutWeight(1)
+        .justifyContent(FlexAlign.Center)
+
+        Row() {
+          BarItem({ index: 1, label: '统计', icon: AppIcon.CHART, selected: !this.showEditor && this.curTab === 1, onTap: (i: number) => { this.closeEditor(); this.switchTab(i) } })
+        }
+        .layoutWeight(1)
+        .justifyContent(FlexAlign.Center)
+
+        // 中央凸起 +（嵌入栏内，轻微上浮）
+        Stack() {
+          Column() {
+            MIcon({ name: AppIcon.ADD, iconSize: 30, color: this.showEditor ? Theme.onPrimaryContainer : Theme.white })
+          }
+          .width(56)
+          .height(56)
+          .borderRadius(28)
+          .justifyContent(FlexAlign.Center)
+          .backgroundColor(this.showEditor ? Theme.primaryContainer : Theme.primary)
+          .shadow(Theme.fabShadow)
+          .rotate({ angle: this.showEditor ? 45 : 0 })
+          .scale({ x: this.showEditor ? 0.94 : 1, y: this.showEditor ? 0.94 : 1 })
+          .animation({ duration: 240, curve: Curve.EaseInOut })
+        }
+        .layoutWeight(1)
+        .height(this.barHeight)
+        .alignContent(Alignment.Center)
+        .onClick(() => {
+          this.toggleEditor()
+        })
+
+        // 右：日历 / 我的
+        Row() {
+          BarItem({ index: 2, label: '日历', icon: AppIcon.CALENDAR, selected: !this.showEditor && this.curTab === 2, onTap: (i: number) => { this.closeEditor(); this.switchTab(i) } })
+        }
+        .layoutWeight(1)
+        .justifyContent(FlexAlign.Center)
+
+        Row() {
+          BarItem({ index: 3, label: '我的', icon: AppIcon.PERSON, selected: !this.showEditor && this.curTab === 3, onTap: (i: number) => { this.closeEditor(); this.switchTab(i) } })
+        }
+        .layoutWeight(1)
+        .justifyContent(FlexAlign.Center)
       }
-      .layoutWeight(1)
-      .height('100%')
-      .justifyContent(FlexAlign.Center)
-      .onClick(() => {
-        this.editing = null
-        this.showEditor = true
-      })
-      this.TabItem(2, '日历', '▦')
-      this.TabItem(3, '我的', '☰')
+      .width('100%')
+      .height(this.barHeight)
+      // 背景延伸到系统导航栏后
+      .padding({ bottom: 0 })
     }
     .width('100%')
-    .height(56)
-    .backgroundColor('#F7FAF2')
-    .border({ width: { top: 0.5 }, color: '#D8E2D0' })
+    .padding({ bottom: this.safeBottom })
+    .backgroundColor(Theme.card)
+    .shadow({ radius: 10, color: '#1F3A4A3C', offsetX: 0, offsetY: -2 })
+  }
+
+  @Builder
+  Content() {
+    Stack() {
+      if (this.curTab === 0) {
+        HomePage({
+          records: this.records,
+          bottomPadding: this.barHeight + this.safeBottom,
+          onAdd: () => { this.openEditor(null) },
+          onEdit: (r: RecordItem) => { this.openEditor(r) }
+        })
+          .transition(TransitionEffect.opacity(0).combine(TransitionEffect.translate({ y: 12 })))
+      } else if (this.curTab === 1) {
+        StatsPage({ records: this.records, bottomPadding: this.barHeight + this.safeBottom })
+          .transition(TransitionEffect.opacity(0).combine(TransitionEffect.translate({ y: 12 })))
+      } else if (this.curTab === 2) {
+        CalendarPage({
+          records: this.records,
+          bottomPadding: this.barHeight + this.safeBottom,
+          onEdit: (r: RecordItem) => { this.openEditor(r) }
+        })
+          .transition(TransitionEffect.opacity(0).combine(TransitionEffect.translate({ y: 12 })))
+      } else {
+        MinePage({
+          bottomPadding: this.barHeight + this.safeBottom,
+          onDataChanged: () => {
+            this.reload()
+          }
+        })
+          .transition(TransitionEffect.opacity(0).combine(TransitionEffect.translate({ y: 12 })))
+      }
+    }
+    .width('100%')
+    .layoutWeight(1)
   }
 
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
       Column() {
-        Column() {
-          if (this.curTab === 0) {
-            HomePage({
-              records: this.records,
-              onAdd: () => {
-                this.editing = null
-                this.showEditor = true
-              },
-              onEdit: (r: RecordItem) => {
-                this.editing = r
-                this.showEditor = true
-              }
-            })
-          } else if (this.curTab === 1) {
-            StatsPage({ records: this.records })
-          } else if (this.curTab === 2) {
-            CalendarPage({
-              records: this.records,
-              onEdit: (r: RecordItem) => {
-                this.editing = r
-                this.showEditor = true
-              }
-            })
-          } else {
-            MinePage()
-          }
-        }
-        .width('100%')
-        .layoutWeight(1)
-
+        this.Content()
         this.BottomBar()
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#EEF3E8')
+      .backgroundColor(Theme.bg)
 
       if (this.showEditor) {
         RecordPage({
           editing: this.editing,
-          onClose: () => {
-            this.showEditor = false
-          },
+          onClose: () => { this.closeEditor() },
           onSaved: () => {
-            this.showEditor = false
+            this.closeEditor()
+            this.switchTab(0)
             this.reload()
+          }
+        })
+          .transition(TransitionEffect.opacity(0).combine(TransitionEffect.translate({ y: 40 })))
+      }
+
+      if (this.appLocked) {
+        LockGate({
+          onUnlock: () => {
+            AppStorage.setOrCreate('appLocked', false)
           }
         })
       }

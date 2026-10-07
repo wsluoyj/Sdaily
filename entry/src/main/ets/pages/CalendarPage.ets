@@ -6,6 +6,7 @@ const WEEK_HEAD: string[] = ['一', '二', '三', '四', '五', '六', '日']
 @Component
 export struct CalendarPage {
   @Prop records: RecordItem[] = []
+  bottomPadding: number = 80
   onEdit: (r: RecordItem) => void = (_r: RecordItem) => {}
   @State year: number = new Date().getFullYear()
   @State month: number = new Date().getMonth() + 1
@@ -184,8 +185,9 @@ export struct CalendarPage {
                 }
               }
               .padding(10)
-              .borderRadius(10)
+              .borderRadius(12)
               .backgroundColor(Theme.card)
+              .shadow(Theme.softShadow)
               .onClick(() => {
                 this.onEdit(r)
               })
@@ -194,7 +196,7 @@ export struct CalendarPage {
         }
         .layoutWeight(1)
         .width('100%')
-        .padding({ left: 12, right: 12, bottom: 8 })
+        .padding({ left: 12, right: 12, bottom: this.bottomPadding + 8 })
         .scrollBar(BarState.Off)
       } else {
         Column() {

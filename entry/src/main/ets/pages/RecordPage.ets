@@ -20,6 +20,9 @@ export struct RecordPage {
   @State protectedAct: boolean = false
   @State note: string = ''
   @State recordId: number = -1
+  @State sheetUp: boolean = false
+
+  private readonly ratings: number[] = [1, 2, 3, 4, 5]
 
   aboutToAppear(): void {
     Db.listPartners(true).then((list: Partner[]) => {
@@ -38,6 +41,20 @@ export struct RecordPage {
       this.protectedAct = e.protectedAct
       this.note = e.note
     }
+    setTimeout(() => {
+      animateTo({ duration: 280, curve: Curve.EaseOut }, () => {
+        this.sheetUp = true
+      })
+    }, 16)
+  }
+
+  close(): void {
+    animateTo({ duration: 200, curve: Curve.EaseIn }, () => {
+      this.sheetUp = false
+    })
+    setTimeout(() => {
+      this.onClose()
+    }, 180)
   }
 
   async save(): Promise<void> {
@@ -63,7 +80,7 @@ export struct RecordPage {
     r.rating = this.rating
     r.partnerId = this.partnerId
     let pname = ''
-    for (const p of this.partners) {
+    for ( const p of this.partners) {
       if (p.id === this.partnerId) {
         pname = p.archived ? `${p.name}（已归档）` : p.name
       }
@@ -107,223 +124,265 @@ export struct RecordPage {
       .fontSize(13)
       .fontColor(Theme.textSub)
       .width('100%')
-      .margin({ top: 14, bottom: 6 })
+      .margin({ top: 16, bottom: 8 })
   }
 
   @Builder
-  Card() {
-    Column() {
-      // 标题
-      Row() {
-        Text(this.editing !== null ? '编辑记录' : '新建记录')
-          .fontSize(17)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(Theme.text)
-        Blank()
-        Text('✕')
-          .fontSize(16)
-          .fontColor(Theme.textSub)
-          .padding(6)
-          .onClick(() => {
-            this.onClose()
-          })
-      }
-      .width('100%')
-
-      this.SectionTitle('方式')
-      Row({ space: 8 }) {
-        ForEach(METHOD_NAMES, (name: string, idx: number) => {
-          Text(name)
-            .fontSize(14)
-            .fontColor(this.method === idx ? '#FFFFFF' : Theme.text)
-            .backgroundColor(this.method === idx ? Theme.methodColor(idx) : Theme.input)
-            .padding({ left: 14, right: 14, top: 8, bottom: 8 })
-            .borderRadius(18)
-            .onClick(() => {
-              this.method = idx
-            })
-        }, (name: string) => name)
-      }
-      .width('100%')
-
-      if (this.method === 1) {
-        Row() {
-          Text('使用器具')
-            .fontSize(14)
-            .fontColor(Theme.text)
-          Blank()
-          Toggle({ type: ToggleType.Switch, isOn: this.toys })
-            .selectedColor(Theme.primary)
-            .onChange((on: boolean) => {
-              this.toys = on
-            })
-        }
-        .width('100%')
-        .margin({ top: 10 })
-      }
-
-      this.SectionTitle('时长（分钟，选填）')
-      TextInput({ text: this.durationText, placeholder: '未填' })
-        .type(InputType.Number)
-        .width('100%')
-        .height(40)
-        .backgroundColor(Theme.input)
-        .borderRadius(8)
-        .onChange((v: string) => {
-          this.durationText = v
+  SwitchRow(label: string, isOn: boolean, onChange: (v: boolean) => void) {
+    Row() {
+      Text(label)
+        .fontSize(15)
+        .fontColor(Theme.text)
+      Blank()
+      Toggle({ type: ToggleType.Switch, isOn: isOn })
+        .selectedColor(Theme.primary)
+        .scale({ x: 0.92, y: 0.92 })
+        .onChange((on: boolean) => {
+          onChange(on)
         })
-
-      this.SectionTitle('满意度')
-      Row({ space: 6 }) {
-        ForEach([1, 2, 3, 4, 5], (n: number) => {
-          Text(n <= this.rating ? '★' : '☆')
-            .fontSize(28)
-            .fontColor(n <= this.rating ? Theme.star : Theme.line)
-            .onClick(() => {
-              this.rating = n
-            })
-        }, (n: number) => `${n}`)
-      }
-      .width('100%')
-
-      this.SectionTitle('伴侣')
-      if (this.partners.length === 0) {
-        Text('暂无伴侣档案，可在「我的 → 伴侣档案」中添加')
-          .fontSize(12)
-          .fontColor(Theme.textSub)
-      } else {
-        Flex({ wrap: FlexWrap.Wrap }) {
-          Text('无')
-            .fontSize(13)
-            .fontColor(this.partnerId === -1 ? '#FFFFFF' : Theme.text)
-            .backgroundColor(this.partnerId === -1 ? Theme.primary : Theme.input)
-            .padding({ left: 12, right: 12, top: 6, bottom: 6 })
-            .borderRadius(14)
-            .margin({ right: 8, bottom: 8 })
-            .onClick(() => {
-              this.partnerId = -1
-            })
-          ForEach(this.partners, (p: Partner) => {
-            Text(p.archived ? `${p.name}（已归档）` : p.name)
-              .fontSize(13)
-              .fontColor(this.partnerId === p.id ? '#FFFFFF' : Theme.text)
-              .backgroundColor(this.partnerId === p.id ? Theme.primary : Theme.input)
-              .padding({ left: 12, right: 12, top: 6, bottom: 6 })
-              .borderRadius(14)
-              .margin({ right: 8, bottom: 8 })
-              .onClick(() => {
-                this.partnerId = p.id
-              })
-          }, (p: Partner) => `${p.id}`)
-        }
-        .width('100%')
-      }
-
-      this.SectionTitle('地点')
-      TextInput({ text: this.location, placeholder: '选填' })
-        .width('100%')
-        .height(40)
-        .backgroundColor(Theme.input)
-        .borderRadius(8)
-        .onChange((v: string) => {
-          this.location = v
-        })
-
-      if (this.method === 0) {
-        Row() {
-          Text('内射')
-            .fontSize(14)
-            .fontColor(Theme.text)
-          Blank()
-          Toggle({ type: ToggleType.Switch, isOn: this.internal })
-            .selectedColor(Theme.primary)
-            .onChange((on: boolean) => {
-              this.internal = on
-            })
-        }
-        .width('100%')
-        .margin({ top: 10 })
-      }
-
-      Row() {
-        Text('防护')
-          .fontSize(14)
-          .fontColor(Theme.text)
-        Blank()
-        Toggle({ type: ToggleType.Switch, isOn: this.protectedAct })
-          .selectedColor(Theme.primary)
-          .onChange((on: boolean) => {
-            this.protectedAct = on
-          })
-      }
-      .width('100%')
-      .margin({ top: 10 })
-
-      this.SectionTitle('备注')
-      TextArea({ text: this.note, placeholder: '选填' })
-        .width('100%')
-        .height(72)
-        .backgroundColor(Theme.input)
-        .borderRadius(8)
-        .onChange((v: string) => {
-          this.note = v
-        })
-
-      Row({ space: 10 }) {
-        if (this.editing !== null) {
-          Text('删除')
-            .fontSize(14)
-            .fontColor(Theme.danger)
-            .padding({ left: 16, right: 16, top: 10, bottom: 10 })
-            .borderRadius(10)
-            .backgroundColor(Theme.input)
-            .onClick(() => {
-              this.confirmDelete()
-            })
-        }
-        Blank()
-        Text('取消')
-          .fontSize(14)
-          .fontColor(Theme.textSub)
-          .padding({ left: 16, right: 16, top: 10, bottom: 10 })
-          .borderRadius(10)
-          .backgroundColor(Theme.input)
-          .onClick(() => {
-            this.onClose()
-          })
-        Text('保存')
-          .fontSize(14)
-          .fontColor('#FFFFFF')
-          .padding({ left: 24, right: 24, top: 10, bottom: 10 })
-          .borderRadius(10)
-          .backgroundColor(Theme.primary)
-          .onClick(() => {
-            this.save()
-          })
-      }
-      .width('100%')
-      .margin({ top: 18, bottom: 8 })
     }
-    .padding(16)
-    .borderRadius(16)
-    .backgroundColor(Theme.card)
+    .width('100%')
+    .padding({ left: 14, right: 8, top: 4, bottom: 4 })
+    .height(48)
+    .borderRadius(14)
+    .backgroundColor(Theme.input)
   }
 
   build() {
-    Column() {
+    Stack({ alignContent: Alignment.Bottom }) {
       // 遮罩
       Column()
+        .width('100%')
+        .height('100%')
+        .backgroundColor(this.sheetUp ? '#66000000' : '#00000000')
+        .onClick(() => {
+          this.close()
+        })
+
+      // 底部卡片
+      Column() {
+        // 抓手 + 标题
+        Column()
+          .width(40)
+          .height(4)
+          .borderRadius(2)
+          .backgroundColor(Theme.lineSoft)
+          .margin({ top: 10, bottom: 8 })
+
+        Row() {
+          Text(this.editing !== null ? '编辑记录' : '新建记录')
+            .fontSize(19)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(Theme.text)
+          Blank()
+          Text('✕')
+            .fontSize(15)
+            .fontColor(Theme.textSub)
+            .textAlign(TextAlign.Center)
+            .width(34)
+            .height(34)
+            .borderRadius(17)
+            .backgroundColor(Theme.input)
+            .onClick(() => {
+              this.close()
+            })
+        }
+        .width('100%')
+        .padding({ left: 4, right: 4, bottom: 4 })
+
+        Scroll() {
+          Column() {
+            // 方式
+            this.SectionTitle('方式')
+            Flex({ wrap: FlexWrap.Wrap }) {
+              ForEach(METHOD_NAMES, (name: string, idx: number) => {
+                Text(name)
+                  .fontSize(14)
+                  .fontWeight(this.method === idx ? FontWeight.Medium : FontWeight.Regular)
+                  .fontColor(this.method === idx ? Theme.white : Theme.text)
+                  .backgroundColor(this.method === idx ? Theme.methodColor(idx) : Theme.input)
+                  .padding({ left: 18, right: 18, top: 9, bottom: 9 })
+                  .borderRadius(20)
+                  .margin({ right: 10, bottom: 4 })
+                  .scale({ x: this.method === idx ? 1.04 : 1, y: this.method === idx ? 1.04 : 1 })
+                  .animation({ duration: 160, curve: Curve.EaseOut })
+                  .onClick(() => {
+                    animateTo({ duration: 160, curve: Curve.EaseOut }, () => {
+                      this.method = idx
+                    })
+                  })
+              }, (name: string) => name)
+            }
+            .width('100%')
+
+            // 开关组
+            Column({ space: 8 }) {
+              if (this.method === 1) {
+                this.SwitchRow('使用器具', this.toys, (on: boolean) => {
+                  this.toys = on
+                })
+              }
+              if (this.method === 0) {
+                this.SwitchRow('内射', this.internal, (on: boolean) => {
+                  this.internal = on
+                })
+              }
+              this.SwitchRow('防护', this.protectedAct, (on: boolean) => {
+                this.protectedAct = on
+              })
+            }
+            .width('100%')
+            .margin({ top: 12 })
+
+            // 时长
+            this.SectionTitle('时长（分钟，选填）')
+            TextInput({ text: this.durationText, placeholder: '未填' })
+              .type(InputType.Number)
+              .width('100%')
+              .height(46)
+              .borderRadius(12)
+              .backgroundColor(Theme.input)
+              .onChange((v: string) => {
+                this.durationText = v
+              })
+
+            // 满意度
+            this.SectionTitle('满意度')
+            Row({ space: 10 }) {
+              ForEach(this.ratings, (n: number) => {
+                Text(n <= this.rating ? '★' : '☆')
+                  .fontSize(30)
+                  .fontColor(n <= this.rating ? Theme.star : Theme.line)
+                  .scale({ x: n === this.rating && this.rating > 0 ? 1.18 : 1,
+                    y: n === this.rating && this.rating > 0 ? 1.18 : 1 })
+                  .animation({ duration: 150, curve: Curve.EaseOut })
+                  .onClick(() => {
+                    animateTo({ duration: 150, curve: Curve.EaseOut }, () => {
+                      this.rating = this.rating === n ? 0 : n
+                    })
+                  })
+              }, (n: number) => `${n}`)
+            }
+            .width('100%')
+            .height(48)
+
+            // 伴侣
+            this.SectionTitle('伴侣')
+            if (this.partners.length === 0) {
+              Text('暂无伴侣档案，可在「我的 → 伴侣档案」中添加')
+                .fontSize(12)
+                .fontColor(Theme.textSub)
+                .width('100%')
+            } else {
+              Flex({ wrap: FlexWrap.Wrap }) {
+                Text('无')
+                  .fontSize(13)
+                  .fontColor(this.partnerId === -1 ? Theme.white : Theme.text)
+                  .backgroundColor(this.partnerId === -1 ? Theme.primary : Theme.input)
+                  .padding({ left: 14, right: 14, top: 7, bottom: 7 })
+                  .borderRadius(16)
+                  .margin({ right: 8, bottom: 8 })
+                  .onClick(() => {
+                    this.partnerId = -1
+                  })
+                ForEach(this.partners, (p: Partner) => {
+                  Text(p.archived ? `${p.name}（已归档）` : p.name)
+                    .fontSize(13)
+                    .fontColor(this.partnerId === p.id ? Theme.white : Theme.text)
+                    .backgroundColor(this.partnerId === p.id ? Theme.primary : Theme.input)
+                    .padding({ left: 14, right: 14, top: 7, bottom: 7 })
+                    .borderRadius(16)
+                    .margin({ right: 8, bottom: 8 })
+                    .onClick(() => {
+                      this.partnerId = p.id
+                    })
+                }, (p: Partner) => `${p.id}`)
+              }
+              .width('100%')
+            }
+
+            // 地点
+            this.SectionTitle('地点')
+            TextInput({ text: this.location, placeholder: '选填' })
+              .width('100%')
+              .height(46)
+              .borderRadius(12)
+              .backgroundColor(Theme.input)
+              .onChange((v: string) => {
+                this.location = v
+              })
+
+            // 备注
+            this.SectionTitle('备注')
+            TextArea({ text: this.note, placeholder: '选填' })
+              .width('100%')
+              .height(76)
+              .borderRadius(12)
+              .backgroundColor(Theme.input)
+              .onChange((v: string) => {
+                this.note = v
+              })
+          }
+          .width('100%')
+          .padding({ left: 18, right: 18, top: 4, bottom: 12 })
+        }
         .layoutWeight(1)
         .width('100%')
-        .backgroundColor('rgba(0,0,0,0.25)')
-        .onClick(() => {
-          this.onClose()
-        })
-      this.Card()
+        .scrollBar(BarState.Off)
+        .align(Alignment.Top)
+
+        // 底部操作
+        Row({ space: 10 }) {
+          if (this.editing !== null) {
+            Text('删除')
+              .fontSize(15)
+              .fontColor(Theme.danger)
+              .textAlign(TextAlign.Center)
+              .height(46)
+              .padding({ left: 18, right: 18 })
+              .borderRadius(14)
+              .backgroundColor(Theme.input)
+              .onClick(() => {
+                this.confirmDelete()
+              })
+          }
+          Text('取消')
+            .fontSize(15)
+            .fontColor(Theme.textSub)
+            .textAlign(TextAlign.Center)
+            .height(46)
+            .padding({ left: 22, right: 22 })
+            .borderRadius(14)
+            .backgroundColor(Theme.input)
+            .onClick(() => {
+              this.close()
+            })
+          Text('保存')
+            .fontSize(16)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(Theme.white)
+            .textAlign(TextAlign.Center)
+            .layoutWeight(1)
+            .height(46)
+            .borderRadius(14)
+            .backgroundColor(Theme.primary)
+            .shadow(Theme.softShadow)
+            .onClick(() => {
+              this.save()
+            })
+        }
+        .width('100%')
+        .padding({ left: 18, right: 18, top: 10, bottom: 16 })
+      }
+      .width('100%')
+      .constraintSize({ maxHeight: '88%' })
+      .borderRadius({ topLeft: 24, topRight: 24 })
+      .backgroundColor(Theme.card)
+      .shadow(Theme.cardShadow)
+      .translate({ y: this.sheetUp ? 0 : 720 })
+      .opacity(this.sheetUp ? 1 : 0.6)
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('rgba(0,0,0,0.25)')
-    .justifyContent(FlexAlign.End)
   }
 }

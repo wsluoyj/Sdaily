@@ -1,21 +1,44 @@
 /**
- * 全局主题：低饱和护眼色（与 Android 端一致）
+ * 全局主题：低饱和护眼色（与 Android 端 Material 色板对齐）
  */
 export class Theme {
-  static readonly bg: string = '#EEF3E8'          // 页面背景 浅绿灰
-  static readonly card: string = '#F7FAF2'        // 卡片背景
-  static readonly cardAlt: string = '#E8F0E0'     // 卡片/日志区 豆沙绿
-  static readonly input: string = '#F2F5EC'       // 输入框 更浅绿
-  static readonly primary: string = '#6FA287'     // 主题绿
-  static readonly primaryDark: string = '#5B8A70' // 按下/深绿
-  static readonly line: string = '#D8E2D0'        // 描边/分隔线
-  static readonly text: string = '#2F3B33'        // 主文字
-  static readonly textSub: string = '#6B7A6F'     // 次要文字
-  static readonly danger: string = '#B3645C'      // 危险/删除
-  static readonly star: string = '#D9A441'        // 星级
+  static readonly bg: string = '#EEF3E8'            // 页面背景
+  static readonly card: string = '#F6F9F2'          // 卡片/底栏 surface
+  static readonly cardAlt: string = '#E8F0E0'       // 豆沙绿
+  static readonly input: string = '#F2F5EC'         // 输入框
+  static readonly primary: string = '#6FA287'       // 主题绿
+  static readonly primaryDark: string = '#4E8168'   // 深绿
+  static readonly primaryContainer: string = '#DCEBDF'
+  static readonly onPrimaryContainer: string = '#1F3A2A'
+  static readonly line: string = '#B7C6B8'          // outline
+  static readonly lineSoft: string = '#DEE8DC'      // surfaceVariant
+  static readonly text: string = '#2D3A31'
+  static readonly textSub: string = '#556459'       // onSurfaceVariant
+  static readonly danger: string = '#B3645C'
+  static readonly star: string = '#D9A441'
+  static readonly white: string = '#FFFFFF'
   static readonly heat: string[] = ['#E3ECE0', '#BCD4C2', '#8FBBA0', '#6FA287', '#4E7D63']
 
-  // 记录方式色
+  // 卡片阴影
+  static readonly cardShadow: ShadowOptions = {
+    radius: 14,
+    color: '#143A4A3C',
+    offsetX: 0,
+    offsetY: 4
+  }
+  static readonly softShadow: ShadowOptions = {
+    radius: 8,
+    color: '#0F3A4A3C',
+    offsetX: 0,
+    offsetY: 2
+  }
+  static readonly fabShadow: ShadowOptions = {
+    radius: 12,
+    color: '#334E8168',
+    offsetX: 0,
+    offsetY: 5
+  }
+
   static methodColor(m: number): string {
     if (m === 0) return '#6FA287'
     if (m === 1) return '#8A93C2'
