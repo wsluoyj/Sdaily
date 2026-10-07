@@ -1,0 +1,11 @@
+{
+  "modelVersion": "5.0.0",
+  "name": "sdailyhm",
+  "version": "1.0.0",
+  "description": "Sdaily 私迹 - 隐私健康记录（HarmonyOS NEXT）",
+  "main": "",
+  "author": "wsluoyj",
+  "license": "",
+  "dependencies": {},
+  "devDependencies": {}
+}

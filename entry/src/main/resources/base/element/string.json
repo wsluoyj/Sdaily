@@ -1,0 +1,7 @@
+{
+  "string": [
+    { "name": "module_desc", "value": "Sdaily 主模块" },
+    { "name": "ability_desc", "value": "Sdaily 主能力" },
+    { "name": "app_name", "value": "私迹" }
+  ]
+}
