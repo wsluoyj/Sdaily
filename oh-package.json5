@@ -1,5 +1,5 @@
 {
-  "modelVersion": "5.0.0",
+  "modelVersion": "26.0.0",
   "name": "sdailyhm",
   "version": "1.0.0",
   "description": "Sdaily 私迹 - 隐私健康记录（HarmonyOS NEXT）",
@@ -7,5 +7,8 @@
   "author": "wsluoyj",
   "license": "",
   "dependencies": {},
-  "devDependencies": {}
+  "devDependencies": {
+    "@ohos/hypium": "1.0.25",
+    "@ohos/hamock": "1.0.0"
+  }
 }

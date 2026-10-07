@@ -148,7 +148,8 @@ export struct CalendarPage {
       .height(260)
       .width('100%')
       .padding({ left: 12, right: 12 })
-      .scrollable(ScrollDirection.Disabled)
+      .enableScrollInteraction(false)
+      .scrollBar(BarState.Off)
 
       // 选中日期的记录
       if (this.selDate !== '') {

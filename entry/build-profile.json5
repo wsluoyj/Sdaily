@@ -1,6 +1,10 @@
 {
   "apiType": "stageMode",
-  "buildOption": {},
+  "buildOption": {
+    "resOptions": {
+      "copyCodeResource": { "enable": false }
+    }
+  },
   "buildOptionSet": [
     {
       "name": "release",

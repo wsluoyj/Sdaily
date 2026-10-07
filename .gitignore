@@ -1,0 +1,29 @@
+# 构建产物
+/hvigorfile.ts.bak
+/build/
+/.hvigor/
+/entry/build/
+/oh_modules/
+/.cxx/
+/.test/
+
+# 依赖锁
+oh-package-lock.json5
+
+# 签名材料（含私钥，禁止提交）
+*.p12
+*.cer
+*.p7b
+*.jks
+*.keystore
+/sign/
+/signature/
+
+# IDE
+/.idea/
+/.deveco/
+/local.properties
+
+# 系统
+.DS_Store
+Thumbs.db
