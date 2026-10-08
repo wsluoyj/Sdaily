@@ -24,6 +24,17 @@ export default class EntryAbility extends UIAbility {
   }
 
   onWindowStageCreate(windowStage: window.WindowStage): void {
+    // 沉浸式：状态栏/导航栏透明 + 深色文字图标（应用背景为浅绿护眼色）
+    windowStage.getMainWindow().then((win: window.Window) => {
+      win.setWindowSystemBarProperties({
+        statusBarColor: '#00000000',
+        statusBarContentColor: '#FF333333',
+        navigationBarColor: '#00000000',
+        navigationBarContentColor: '#FF333333'
+      }).catch((e: Error) => {
+        hilog.error(0x0000, 'Sdaily', 'setWindowSystemBarProperties failed: %{public}s', e.message)
+      })
+    }).catch(() => {})
     windowStage.loadContent('pages/Index', (err) => {
       if (err.code) {
         hilog.error(0x0000, 'Sdaily', 'loadContent failed: %{public}s', JSON.stringify(err))

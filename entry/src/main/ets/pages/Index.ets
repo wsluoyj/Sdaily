@@ -54,6 +54,7 @@ struct Index {
   @State records: RecordItem[] = []
   @State showEditor: boolean = false
   @State editing: RecordItem | null = null
+  @State safeTop: number = 0
   @State safeBottom: number = 0
   @StorageProp('appLocked') appLocked: boolean = false
   private barHeight: number = 66
@@ -70,6 +71,7 @@ struct Index {
     const ctx = getContext(this)
     window.getLastWindow(ctx).then((win: window.Window) => {
       const area = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM)
+      this.safeTop = px2vp(area.topRect.height)
       this.safeBottom = px2vp(area.bottomRect.height)
     }).catch(() => {})
   }
@@ -212,12 +214,18 @@ struct Index {
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
       Column() {
-        this.Content()
+        Column() {
+          this.Content()
+        }
+        .layoutWeight(1)
+        .padding({ top: this.safeTop })
+
         this.BottomBar()
       }
       .width('100%')
       .height('100%')
       .backgroundColor(Theme.bg)
+      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
 
       if (this.showEditor) {
         RecordPage({
