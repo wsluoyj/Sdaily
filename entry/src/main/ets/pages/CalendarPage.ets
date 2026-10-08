@@ -3,6 +3,11 @@ import { Theme } from '../theme/Theme'
 
 const WEEK_HEAD: string[] = ['一', '二', '三', '四', '五', '六', '日']
 
+// 圆点语义色：体内无防护红 / 体外与体内有防护绿 / 其他青
+const DOT_RED: string = '#CC5A50'
+const DOT_GREEN: string = '#5B9E6B'
+const DOT_CYAN: string = '#4A9BC4'
+
 @Component
 export struct CalendarPage {
   @Prop records: RecordItem[] = []
@@ -45,15 +50,31 @@ export struct CalendarPage {
     return this.year === n.getFullYear() && this.month === n.getMonth() + 1 && d === n.getDate()
   }
 
+  /** 圆点颜色：体内无防护红 / 体外与体内有防护绿 / 其他（未设内射或非性生活）青；绿底上绿点转白保证可见 */
+  dotColor(r: RecordItem, d: number): string {
+    let c: string
+    if (r.method !== 0 || r.internal === -1) {
+      c = DOT_CYAN
+    } else if (r.internal === 1 && !r.protectedAct) {
+      c = DOT_RED
+    } else {
+      c = DOT_GREEN
+    }
+    if (c === DOT_GREEN && (this.selDate === this.dateStr(d) || this.isToday(d))) {
+      c = '#FFFFFF'
+    }
+    return c
+  }
+
   @Builder
   DayCell(d: number) {
     Column() {
       Text(`${d}`)
         .fontSize(15)
         .fontWeight(this.isToday(d) || this.selDate === this.dateStr(d) ? FontWeight.Bold : FontWeight.Normal)
-        .fontColor(this.isToday(d) ? '#FFFFFF' : Theme.text)
+        .fontColor(this.isToday(d) || this.selDate === this.dateStr(d) ? '#FFFFFF' : Theme.text)
 
-      // 记录圆点：7px；今日用白色（绿底可见），其他用方式色
+      // 记录圆点：7px；红=体内无防护 / 绿=体外或体内有防护 / 青=其他（绿底上绿点转白）
       if (this.recordsOf(this.dateStr(d)).length > 0) {
         Row({ space: 3 }) {
           ForEach(this.recordsOf(this.dateStr(d)).slice(0, 4),
@@ -62,7 +83,7 @@ export struct CalendarPage {
                 .width(7)
                 .height(7)
                 .borderRadius(3.5)
-                .backgroundColor(this.isToday(d) && this.selDate !== this.dateStr(d) ? '#FFFFFF' : Theme.methodColor(r.method))
+                .backgroundColor(this.dotColor(r, d))
             }, (r: RecordItem, i: number) => `${r.id}-${i}`)
         }
         .height(9)
@@ -72,7 +93,8 @@ export struct CalendarPage {
     .layoutWeight(1)
     .height(this.cellH)
     .justifyContent(FlexAlign.Center)
-    .backgroundColor(this.selDate === this.dateStr(d) ? Theme.cardAlt :
+    // 选中=深绿底白字（醒目），今日未选中=主色绿底白字
+    .backgroundColor(this.selDate === this.dateStr(d) ? Theme.primaryDark :
       (this.isToday(d) ? Theme.primary : Color.Transparent))
     .borderRadius(10)
     .onClick(() => {
