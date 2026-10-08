@@ -7,9 +7,28 @@ const DIMS: string[] = ['日', '月', '季', '年']
 export struct StatsPage {
   @Prop records: RecordItem[] = []
   bottomPadding: number = 80
-  @State dim: number = 1 // 默认月
+  @State @Watch('onDimChange') dim: number = 1 // 默认月
+  @State filteredRecords: RecordItem[] = []
+  private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(new RenderingContextSettings(true))
+  private canvasReady: boolean = false
 
-  /** 当前维度的日期前缀匹配 */
+  aboutToAppear(): void {
+    this.updateFiltered()
+  }
+
+  onDimChange(): void {
+    this.updateFiltered()
+    if (this.canvasReady) {
+      this.drawPie()
+    }
+  }
+
+  updateFiltered(): void {
+    const now = new Date()
+    this.filteredRecords = this.records.filter((r: RecordItem) => this.matchDate(r.date, now))
+  }
+
+  /** 当前维度的日期过滤 */
   matchDate(date: string, now: Date): boolean {
     const p = (n: number): string => n < 10 ? '0' + n : '' + n
     const y = `${now.getFullYear()}`
@@ -19,15 +38,10 @@ export struct StatsPage {
     if (this.dim === 1) return date.startsWith(ym)
     if (this.dim === 2) {
       const q = Math.floor(now.getMonth() / 3)
-      const m = now.getMonth() + 1
-      return date.startsWith(y) && m >= q * 3 + 1 && m <= q * 3 + 3
+      const recMonth = parseInt(date.substring(5, 7), 10)
+      return date.startsWith(y) && recMonth >= q * 3 + 1 && recMonth <= q * 3 + 3
     }
     return date.startsWith(y)
-  }
-
-  filtered(): RecordItem[] {
-    const now = new Date()
-    return this.records.filter((r: RecordItem) => this.matchDate(r.date, now))
   }
 
   /** 最大余数法：整数百分比之和恒等于 100 */
@@ -64,22 +78,83 @@ export struct StatsPage {
     return n === 0 ? '-' : (sum / n).toFixed(1)
   }
 
+  protectionRate(list: RecordItem[]): number {
+    if (list.length === 0) return 0
+    let c = 0
+    for (const r of list) {
+      if (r.protectedAct) c++
+    }
+    return Math.round(c * 100 / list.length)
+  }
+
   /** 近8周每周次数（本周为最后一根柱） */
   weekBars(): number[] {
     const bars: number[] = [0, 0, 0, 0, 0, 0, 0, 0]
     const now = new Date()
-    const day = (now.getDay() + 6) % 7 // 周一=0
+    const day = (now.getDay() + 6) % 7
     const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - day)
     for (const r of this.records) {
       const parts = r.date.split('-')
       if (parts.length !== 3) continue
       const d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]))
-      const diff = Math.floor((monday.getTime() - d.getTime()) / (7 * 86400000))
-      if (diff >= 0 && diff <= 7) {
-        bars[7 - diff]++
+      const dayDiff = Math.floor((d.getTime() - monday.getTime()) / 86400000)
+      const weekIdx = Math.floor(dayDiff / 7)
+      if (weekIdx >= -7 && weekIdx <= 0) {
+        bars[7 + weekIdx]++
       }
     }
     return bars
+  }
+
+  /** 绘制饼图（donut 风格，中心显示总次数） */
+  drawPie(): void {
+    const percents = this.methodPercents(this.filteredRecords)
+    const w = 130
+    const h = 130
+    const cx = w / 2
+    const cy = h / 2
+    const r = 56
+    this.ctx.clearRect(0, 0, w, h)
+
+    let startAngle = -Math.PI / 2
+    let hasData = false
+
+    for (let i = 0; i < 4; i++) {
+      if (percents[i] === 0) continue
+      hasData = true
+      const sweep = percents[i] / 100 * Math.PI * 2
+      this.ctx.beginPath()
+      this.ctx.moveTo(cx, cy)
+      this.ctx.arc(cx, cy, r, startAngle, startAngle + sweep)
+      this.ctx.closePath()
+      this.ctx.fillStyle = Theme.methodColor(i)
+      this.ctx.fill()
+      startAngle += sweep
+    }
+
+    // donut 中心孔
+    this.ctx.beginPath()
+    this.ctx.arc(cx, cy, 27, 0, Math.PI * 2)
+    this.ctx.fillStyle = Theme.card
+    this.ctx.fill()
+
+    // 中心文字
+    if (hasData) {
+      this.ctx.fillStyle = '#3A4A3C'
+      this.ctx.font = 'bold 22px sans-serif'
+      this.ctx.textAlign = 'center'
+      this.ctx.textBaseline = 'middle'
+      this.ctx.fillText(`${this.filteredRecords.length}`, cx, cy - 6)
+      this.ctx.fillStyle = '#8A9A8C'
+      this.ctx.font = '10px sans-serif'
+      this.ctx.fillText(`${DIMS[this.dim]}计`, cx, cy + 12)
+    } else {
+      this.ctx.fillStyle = '#8A9A8C'
+      this.ctx.font = '11px sans-serif'
+      this.ctx.textAlign = 'center'
+      this.ctx.textBaseline = 'middle'
+      this.ctx.fillText('暂无', cx, cy)
+    }
   }
 
   @Builder
@@ -133,41 +208,49 @@ export struct StatsPage {
         Column() {
           // 概览卡
           Row({ space: 8 }) {
-            this.StatCard('次数', `${this.filtered().length}`, DIMS[this.dim])
-            this.StatCard('平均满意度', this.avgRating(this.filtered()), '1-5 星')
-            this.StatCard('防护占比', `${this.filtered().length === 0 ? 0 : Math.round(this.filtered().filter((r: RecordItem) => r.protectedAct).length * 100 / this.filtered().length)}%`, '带防护')
+            this.StatCard('次数', `${this.filteredRecords.length}`, DIMS[this.dim])
+            this.StatCard('均分', this.avgRating(this.filteredRecords), '1-5 星')
+            this.StatCard('防护率', `${this.protectionRate(this.filteredRecords)}%`, '带防护')
           }
           .width('100%')
           .padding({ left: 16, right: 16 })
 
-          // 方式占比
-          Column() {
-            Text('方式占比')
-              .fontSize(13)
-              .fontColor(Theme.textSub)
-              .width('100%')
-            Row({ space: 8 }) {
-              ForEach(this.methodPercents(this.filtered()), (pc: number, idx: number) => {
+          // 方式占比 — 饼图 + 图例（横排紧凑，消除空白）
+          Row({ space: 14 }) {
+            Canvas(this.ctx)
+              .width(130)
+              .height(130)
+              .onReady(() => {
+                this.canvasReady = true
+                this.drawPie()
+              })
+
+            Column({ space: 8 }) {
+              ForEach(this.methodPercents(this.filteredRecords), (pc: number, idx: number) => {
                 Row({ space: 6 }) {
                   Circle()
-                    .width(8)
-                    .height(8)
+                    .width(10)
+                    .height(10)
                     .fill(Theme.methodColor(idx))
-                  Text(`${METHOD_NAMES[idx]} ${pc}%`)
+                  Text(METHOD_NAMES[idx])
                     .fontSize(12)
                     .fontColor(Theme.text)
+                  Text(`${pc}%`)
+                    .fontSize(12)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor(Theme.methodColor(idx))
                 }
               }, (pc: number, idx: number) => `${idx}-${pc}`)
             }
-            .width('100%')
-            .margin({ top: 8 })
+            .justifyContent(FlexAlign.Center)
           }
+          .width('100%')
           .padding(12)
           .borderRadius(14)
           .backgroundColor(Theme.card)
           .shadow(Theme.softShadow)
           .margin({ top: 8, left: 16, right: 16 })
-          .alignItems(HorizontalAlign.Start)
+          .justifyContent(FlexAlign.Center)
 
           // 近8周柱状图
           Column() {
