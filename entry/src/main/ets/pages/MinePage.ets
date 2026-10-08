@@ -2,10 +2,11 @@ import { Partner, PrefKeys } from '../model/RecordTypes'
 import { Db } from '../model/Db'
 import { BackupManager, BackupData } from '../model/BackupManager'
 import { AppLock } from '../model/AppLock'
+import { CHANGELOG, ChangelogEntry } from '../model/Changelog'
 import { Theme } from '../theme/Theme'
 import { AppIcon, MIcon } from '../theme/AppIcons'
 import { picker, fileIo as fs } from '@kit.CoreFileKit'
-import { common } from '@kit.AbilityKit'
+import { bundleManager, common } from '@kit.AbilityKit'
 import { BusinessError } from '@kit.BasicServicesKit'
 
 @Component
@@ -40,11 +41,21 @@ export struct MinePage {
   @State busy: boolean = false
   @State busyText: string = '处理中…'
 
+  // 关于
+  @State showAbout: boolean = false
+  @State versionName: string = '1.0.0'
+
   aboutToAppear(): void {
     this.reload()
     Db.getLockEnabled().then((v: boolean) => {
       this.lockOn = v
     })
+    try {
+      const info = bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT)
+      this.versionName = info.versionName
+    } catch (e) {
+      // 读取失败时保持默认版本号
+    }
   }
 
   toast(msg: string): void {
@@ -462,8 +473,8 @@ export struct MinePage {
               .backgroundColor(Theme.card)
 
               Divider().color(Theme.lineSoft).strokeWidth(1).margin({ left: 62 })
-              this.ArrowRow(AppIcon.INFO, '关于', 'Sdaily 私迹 v1.0.0', () => {
-                this.toast('Sdaily 私迹 · 数据仅保存在本机')
+              this.ArrowRow(AppIcon.INFO, '关于', `Sdaily 私迹 v${this.versionName}`, () => {
+                this.showAbout = true
               })
             }
             .width('100%')
@@ -490,6 +501,9 @@ export struct MinePage {
       }
       if (this.showPreview) {
         this.RestoreDialog()
+      }
+      if (this.showAbout) {
+        this.AboutDialog()
       }
       if (this.busy) {
         this.BusyMask()
@@ -638,6 +652,87 @@ export struct MinePage {
       .borderRadius(20)
       .backgroundColor(Theme.card)
       .shadow(Theme.cardShadow)
+    }
+    .width('100%')
+    .height('100%')
+  }
+
+  @Builder
+  AboutDialog() {
+    Stack() {
+      this.Scrim()
+      Column() {
+        Text('Sdaily 私迹')
+          .fontSize(17)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(Theme.text)
+        Text(`版本 v${this.versionName} · 数据仅保存在本机`)
+          .fontSize(12)
+          .fontColor(Theme.textSub)
+          .margin({ top: 6 })
+        Scroll() {
+          Column() {
+            Text('更新记录')
+              .fontSize(13)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(Theme.primaryDark)
+              .width('100%')
+              .margin({ top: 12, bottom: 4 })
+            ForEach(CHANGELOG, (c: ChangelogEntry) => {
+              Column() {
+                Row({ space: 8 }) {
+                  Text(`v${c.version}`)
+                    .fontSize(14)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor(Theme.text)
+                  Text(c.date)
+                    .fontSize(11)
+                    .fontColor(Theme.textSub)
+                }
+                .width('100%')
+                .margin({ top: 8 })
+
+                ForEach(c.items, (it: string, idx: number) => {
+                  Row({ space: 6 }) {
+                    Column()
+                      .width(4)
+                      .height(4)
+                      .borderRadius(2)
+                      .backgroundColor(Theme.primary)
+                      .margin({ top: 6 })
+                    Text(it)
+                      .fontSize(12)
+                      .fontColor(Theme.textSub)
+                      .layoutWeight(1)
+                  }
+                  .width('100%')
+                  .alignItems(VerticalAlign.Top)
+                  .margin({ top: 4 })
+                }, (it: string, idx: number) => `${idx}-${it}`)
+              }
+              .width('100%')
+            }, (c: ChangelogEntry) => c.version)
+          }
+          .width('100%')
+        }
+        .constraintSize({ maxHeight: 360 })
+        .align(Alignment.Top)
+        .scrollBar(BarState.Off)
+
+        Row() {
+          this.DialogButton('关闭', true, () => {
+            this.showAbout = false
+          })
+        }
+        .width('100%')
+        .margin({ top: 12 })
+      }
+      .width('82%')
+      .padding(20)
+      .borderRadius(20)
+      .backgroundColor(Theme.card)
+      .shadow(Theme.cardShadow)
+      .constraintSize({ maxHeight: '88%' })
     }
     .width('100%')
     .height('100%')

@@ -16,11 +16,14 @@ export struct RecordPage {
   @State partners: Partner[] = []
   @State partnerId: number = -1
   @State location: string = ''
-  @State internal: boolean = false
+  @State extraOut: boolean = false  // 体外
+  @State intraIn: boolean = false   // 体内
   @State protectedAct: boolean = false
   @State note: string = ''
   @State recordId: number = -1
   @State sheetUp: boolean = false
+  @State dateText: string = ''   // yyyy-MM-dd
+  @State timeText: string = ''   // HH:mm
 
   private readonly ratings: number[] = [1, 2, 3, 4, 5]
 
@@ -37,9 +40,17 @@ export struct RecordPage {
       this.rating = e.rating
       this.partnerId = e.partnerId
       this.location = e.location
-      this.internal = e.internal === 1
+      this.extraOut = e.internal === 0
+      this.intraIn = e.internal === 1
       this.protectedAct = e.protectedAct
       this.note = e.note
+      this.dateText = e.date
+      this.timeText = e.time
+    } else {
+      const d = new Date()
+      const p = (n: number): string => n < 10 ? '0' + n : '' + n
+      this.dateText = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+      this.timeText = `${p(d.getHours())}:${p(d.getMinutes())}`
     }
     setTimeout(() => {
       animateTo({ duration: 280, curve: Curve.EaseOut }, () => {
@@ -57,22 +68,50 @@ export struct RecordPage {
     }, 180)
   }
 
+  /** 弹日期选择器（默认当前记录日期） */
+  pickDate(): void {
+    const parts = this.dateText.split('-')
+    const sel = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10))
+    DatePickerDialog.show({
+      start: new Date(2000, 0, 1),
+      end: new Date(2100, 11, 31),
+      selected: sel,
+      onAccept: (v: DatePickerResult) => {
+        const p = (n: number): string => n < 10 ? '0' + n : '' + n
+        const m = (v.month ?? 0) + 1
+        this.dateText = `${v.year}-${p(m)}-${p(v.day ?? 1)}`
+      }
+    })
+  }
+
+  /** 弹时间选择器（默认当前记录时间） */
+  pickTime(): void {
+    const dp = this.dateText.split('-')
+    const tp = this.timeText.split(':')
+    const sel = new Date(parseInt(dp[0], 10), parseInt(dp[1], 10) - 1, parseInt(dp[2], 10),
+      parseInt(tp[0], 10), parseInt(tp[1], 10))
+    TimePickerDialog.show({
+      selected: sel,
+      useMilitaryTime: true,
+      onAccept: (v: TimePickerResult) => {
+        const p = (n: number): string => n < 10 ? '0' + n : '' + n
+        this.timeText = `${p(v.hour)}:${p(v.minute)}`
+      }
+    })
+  }
+
   async save(): Promise<void> {
     const e = this.editing
     const now = Db.now()
     const r: RecordItem = new RecordItem()
     if (e !== null) {
       r.id = e.id
-      r.date = e.date
-      r.time = e.time
       r.created = e.created
     } else {
-      const d = new Date()
-      const p = (n: number): string => n < 10 ? '0' + n : '' + n
-      r.date = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
-      r.time = `${p(d.getHours())}:${p(d.getMinutes())}`
       r.created = now
     }
+    r.date = this.dateText
+    r.time = this.timeText
     r.updated = now
     r.method = this.method
     r.toys = this.method === 1 && this.toys
@@ -87,8 +126,8 @@ export struct RecordPage {
     }
     r.partnerName = pname
     r.location = this.location.trim()
-    r.internal = this.method === 0 ? (this.internal ? 1 : 0) : -1
-    r.protectedAct = this.protectedAct
+    r.internal = this.method === 0 ? (this.intraIn ? 1 : (this.extraOut ? 0 : -1)) : -1
+    r.protectedAct = ((this.method === 0 && this.intraIn) || (this.method === 1 && this.toys) || this.method === 3) && this.protectedAct
     r.note = this.note.trim()
 
     if (e !== null) {
@@ -128,15 +167,16 @@ export struct RecordPage {
   }
 
   @Builder
-  SwitchRow(label: string, isOn: boolean, onChange: (v: boolean) => void) {
+  SwitchRow(label: string, isOn: boolean, onChange: (v: boolean) => void, enabled: boolean = true) {
     Row() {
       Text(label)
         .fontSize(15)
-        .fontColor(Theme.text)
+        .fontColor(enabled ? Theme.text : Theme.textSub)
       Blank()
       Toggle({ type: ToggleType.Switch, isOn: isOn })
         .selectedColor(Theme.primary)
         .scale({ x: 0.92, y: 0.92 })
+        .enabled(enabled)
         .onChange((on: boolean) => {
           onChange(on)
         })
@@ -192,6 +232,34 @@ export struct RecordPage {
 
         Scroll() {
           Column() {
+            // 时间（默认当前时间，可修改）
+            this.SectionTitle('时间')
+            Row({ space: 10 }) {
+              Text(this.dateText)
+                .fontSize(15)
+                .fontColor(Theme.text)
+                .textAlign(TextAlign.Center)
+                .layoutWeight(1)
+                .height(46)
+                .borderRadius(12)
+                .backgroundColor(Theme.input)
+                .onClick(() => {
+                  this.pickDate()
+                })
+              Text(this.timeText)
+                .fontSize(15)
+                .fontColor(Theme.text)
+                .textAlign(TextAlign.Center)
+                .layoutWeight(1)
+                .height(46)
+                .borderRadius(12)
+                .backgroundColor(Theme.input)
+                .onClick(() => {
+                  this.pickTime()
+                })
+            }
+            .width('100%')
+
             // 方式
             this.SectionTitle('方式')
             Flex({ wrap: FlexWrap.Wrap }) {
@@ -220,16 +288,62 @@ export struct RecordPage {
               if (this.method === 1) {
                 this.SwitchRow('使用器具', this.toys, (on: boolean) => {
                   this.toys = on
+                  if (!on) this.protectedAct = false
                 })
               }
               if (this.method === 0) {
-                this.SwitchRow('内射', this.internal, (on: boolean) => {
-                  this.internal = on
+                Row() {
+                  Text('体外')
+                    .fontSize(15)
+                    .fontColor(Theme.text)
+                  Blank()
+                  Toggle({ type: ToggleType.Switch, isOn: this.extraOut })
+                    .selectedColor(Theme.primary)
+                    .scale({ x: 0.92, y: 0.92 })
+                    .onChange((on: boolean) => {
+                      this.extraOut = on
+                      if (on) {
+                        this.intraIn = false
+                        this.protectedAct = false
+                      }
+                    })
+                }
+                .width('100%')
+                .padding({ left: 14, right: 8, top: 4, bottom: 4 })
+                .height(48)
+                .borderRadius(14)
+                .backgroundColor(Theme.input)
+
+                Row() {
+                  Text('体内')
+                    .fontSize(15)
+                    .fontColor(Theme.text)
+                  Blank()
+                  Toggle({ type: ToggleType.Switch, isOn: this.intraIn })
+                    .selectedColor(Theme.primary)
+                    .scale({ x: 0.92, y: 0.92 })
+                    .onChange((on: boolean) => {
+                      this.intraIn = on
+                      if (on) {
+                        this.extraOut = false
+                      }
+                      if (!on) {
+                        this.protectedAct = false
+                      }
+                    })
+                }
+                .width('100%')
+                .padding({ left: 14, right: 8, top: 4, bottom: 4 })
+                .height(48)
+                .borderRadius(14)
+                .backgroundColor(Theme.input)
+              }
+              // 防护：性生活+体内 / 自慰+器具 / 其他
+              if ((this.method === 0 && this.intraIn) || (this.method === 1 && this.toys) || this.method === 3) {
+                this.SwitchRow('防护', this.protectedAct, (on: boolean) => {
+                  this.protectedAct = on
                 })
               }
-              this.SwitchRow('防护', this.protectedAct, (on: boolean) => {
-                this.protectedAct = on
-              })
             }
             .width('100%')
             .margin({ top: 12 })
