@@ -6,23 +6,11 @@ import { userAuth } from '@kit.UserAuthenticationKit'
  */
 export class AppLock {
 
-  /** 设备是否录入了可用的指纹或面容 */
-  static available(): boolean {
-    try {
-      userAuth.getAvailableStatus(userAuth.UserAuthType.FINGERPRINT, userAuth.AuthTrustLevel.ATL1)
-      return true
-    } catch (e1) {
-      // 继续尝试面容
-    }
-    try {
-      userAuth.getAvailableStatus(userAuth.UserAuthType.FACE, userAuth.AuthTrustLevel.ATL1)
-      return true
-    } catch (e2) {
-      return false
-    }
-  }
-
-  /** 拉起系统生物识别，成功 resolve(true) */
+  /**
+   * 拉起系统生物识别验证。
+   * 成功 resolve(true)；设备未录入指纹/面容、用户取消或验证失败均 resolve(false)。
+   * 未录入生物特征的设备无法通过验证，自然无法开启应用锁。
+   */
   static verify(): Promise<boolean> {
     return new Promise((resolve: (ok: boolean) => void) => {
       let finished = false
@@ -33,6 +21,9 @@ export class AppLock {
         finished = true
         resolve(ok)
       }
+      // 超时：设备未录入指纹/面容时系统不弹窗、回调不触发，
+      // 3 秒后自动判定为不可用
+      setTimeout(() => done(false), 3000)
       try {
         const authParam: userAuth.AuthParam = {
           challenge: new Uint8Array(0),

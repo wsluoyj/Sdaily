@@ -110,22 +110,14 @@ export struct MinePage {
       this.lockOn = false
       return
     }
-    if (!AppLock.available()) {
-      this.toast('设备尚未设置指纹或面容')
-      this.lockOn = true
-      setTimeout(() => {
-        this.lockOn = false
-      }, 300)
-      return
-    }
+    // 乐观更新：先显示 ON，验证失败后回滚
+    this.lockOn = true
     const ok = await AppLock.verify()
     if (ok) {
       await Db.setPref(PrefKeys.lockEnabled, '1')
-      this.lockOn = true
       this.toast('应用锁已开启')
     } else {
-      this.toast('验证未通过，未开启')
-      this.lockOn = true
+      this.toast('验证未通过，未开启（设备需已录入指纹或面容）')
       setTimeout(() => {
         this.lockOn = false
       }, 300)
@@ -442,9 +434,33 @@ export struct MinePage {
             // ---- 安全 ----
             this.SectionLabel('安全')
             Column() {
-              this.SwitchRow(AppIcon.LOCK, '指纹 / 面容应用锁', '回前台与冷启动时解锁', this.lockOn, (v: boolean) => {
-                this.onToggleLock(v)
-              })
+              // 内联 Toggle（@Builder 不传播 isOn 变化）
+              Row() {
+                MIcon({ name: AppIcon.LOCK, iconSize: 24, color: Theme.primary })
+                Column() {
+                  Text('指纹 / 面容应用锁')
+                    .fontSize(15)
+                    .fontColor(Theme.text)
+                  Text('回前台与冷启动时解锁')
+                    .fontSize(12)
+                    .fontColor(Theme.textSub)
+                }
+                .alignItems(HorizontalAlign.Start)
+                .margin({ left: 12 })
+                Blank()
+                Toggle({ type: ToggleType.Switch, isOn: this.lockOn })
+                  .selectedColor(Theme.primary)
+                  .scale({ x: 0.92, y: 0.92 })
+                  .onChange((v: boolean) => {
+                    this.onToggleLock(v)
+                  })
+              }
+              .width('100%')
+              .padding({ left: 16, right: 12, top: 12, bottom: 12 })
+              .height(64)
+              .borderRadius(0)
+              .backgroundColor(Theme.card)
+
               Divider().color(Theme.lineSoft).strokeWidth(1).margin({ left: 62 })
               this.ArrowRow(AppIcon.INFO, '关于', 'Sdaily 私迹 v1.0.0', () => {
                 this.toast('Sdaily 私迹 · 数据仅保存在本机')
