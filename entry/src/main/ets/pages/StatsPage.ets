@@ -3,29 +3,61 @@ import { Theme, METHOD_NAMES } from '../theme/Theme'
 
 const DIMS: string[] = ['日', '月', '季', '年']
 
+// 概览卡独立组件：@Prop 单向同步，维度/数据变化时才会刷新（按值 @Builder 不更新）
+@Component
+struct StatCardView {
+  @Prop label: string = ''
+  @Prop value: string = ''
+  @Prop sub: string = ''
+
+  build() {
+    Column() {
+      Text(this.value)
+        .fontSize(24)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(Theme.primary)
+      Text(this.label)
+        .fontSize(13)
+        .fontColor(Theme.textSub)
+        .margin({ top: 3 })
+      Text(this.sub)
+        .fontSize(11)
+        .fontColor(Theme.textSub)
+    }
+    .layoutWeight(1)
+    .padding({ top: 14, bottom: 14 })
+    .borderRadius(14)
+    .backgroundColor(Theme.card)
+    .shadow(Theme.softShadow)
+  }
+}
+
 @Component
 export struct StatsPage {
-  @Prop records: RecordItem[] = []
+  @Prop @Watch('refresh') records: RecordItem[] = []
   bottomPadding: number = 80
-  @State @Watch('onDimChange') dim: number = 1 // 默认月
+  @State @Watch('refresh') dim: number = 1 // 默认月
   @State filteredRecords: RecordItem[] = []
+  @State periodLabels: string[] = ['-', '-', '-']
+  @State periodCounts: number[] = [0, 0, 0]
   private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(new RenderingContextSettings(true))
   private canvasReady: boolean = false
 
   aboutToAppear(): void {
-    this.updateFiltered()
+    this.refreshData()
   }
 
-  onDimChange(): void {
-    this.updateFiltered()
+  refresh(): void {
+    this.refreshData()
     if (this.canvasReady) {
       this.drawPie()
     }
   }
 
-  updateFiltered(): void {
+  refreshData(): void {
     const now = new Date()
     this.filteredRecords = this.records.filter((r: RecordItem) => this.matchDate(r.date, now))
+    this.updatePeriodBars(now)
   }
 
   /** 当前维度的日期过滤 */
@@ -87,33 +119,78 @@ export struct StatsPage {
     return Math.round(c * 100 / list.length)
   }
 
-  /** 近8周每周次数（本周为最后一根柱） */
-  weekBars(): number[] {
-    const bars: number[] = [0, 0, 0, 0, 0, 0, 0, 0]
-    const now = new Date()
-    const day = (now.getDay() + 6) % 7
-    const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - day)
-    for (const r of this.records) {
-      const parts = r.date.split('-')
-      if (parts.length !== 3) continue
-      const d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]))
-      const dayDiff = Math.floor((d.getTime() - monday.getTime()) / 86400000)
-      const weekIdx = Math.floor(dayDiff / 7)
-      if (weekIdx >= -7 && weekIdx <= 0) {
-        bars[7 + weekIdx]++
+  /** 与当前维度对应的前三个时间段（含当前），随 日/月/季/年 联动 */
+  updatePeriodBars(now: Date): void {
+    const p = (n: number): string => n < 10 ? '0' + n : '' + n
+    const labels: string[] = []
+    const counts: number[] = []
+    const countIn = (test: (date: string) => boolean): number => {
+      let c = 0
+      for (const r of this.records) {
+        if (test(r.date)) c++
+      }
+      return c
+    }
+    if (this.dim === 0) {
+      // 近 3 天：前天 / 昨天 / 今天
+      for (let i = 2; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i)
+        const key = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+        labels.push(i === 2 ? '前天' : (i === 1 ? '昨天' : '今天'))
+        counts.push(countIn((date: string): boolean => date === key))
+      }
+    } else if (this.dim === 1) {
+      // 近 3 月
+      for (let i = 2; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
+        const key = `${d.getFullYear()}-${p(d.getMonth() + 1)}`
+        labels.push(`${d.getMonth() + 1}月`)
+        counts.push(countIn((date: string): boolean => date.startsWith(key)))
+      }
+    } else if (this.dim === 2) {
+      // 近 3 季（跨年回退）
+      const curQ = Math.floor(now.getMonth() / 3)
+      for (let i = 2; i >= 0; i--) {
+        const qIdx = curQ - i
+        const year = now.getFullYear() + Math.floor(qIdx / 4)
+        const q = ((qIdx % 4) + 4) % 4
+        const m1 = q * 3 + 1
+        const m2 = q * 3 + 3
+        labels.push(`Q${q + 1}`)
+        counts.push(countIn((date: string): boolean => {
+          if (!date.startsWith(`${year}`)) return false
+          const rm = parseInt(date.substring(5, 7), 10)
+          return rm >= m1 && rm <= m2
+        }))
+      }
+    } else {
+      // 近 3 年
+      for (let i = 2; i >= 0; i--) {
+        const yy = now.getFullYear() - i
+        labels.push(`${yy}`)
+        counts.push(countIn((date: string): boolean => date.startsWith(`${yy}`)))
       }
     }
-    return bars
+    this.periodLabels = labels
+    this.periodCounts = counts
   }
 
-  /** 绘制饼图（donut 风格，中心显示总次数） */
+  maxPeriodCount(): number {
+    let m = 1
+    for (const n of this.periodCounts) {
+      if (n > m) m = n
+    }
+    return m
+  }
+
+  /** 绘制实心饼图 */
   drawPie(): void {
     const percents = this.methodPercents(this.filteredRecords)
-    const w = 130
-    const h = 130
+    const w = 110
+    const h = 110
     const cx = w / 2
     const cy = h / 2
-    const r = 56
+    const r = 52
     this.ctx.clearRect(0, 0, w, h)
 
     let startAngle = -Math.PI / 2
@@ -132,51 +209,12 @@ export struct StatsPage {
       startAngle += sweep
     }
 
-    // donut 中心孔
-    this.ctx.beginPath()
-    this.ctx.arc(cx, cy, 27, 0, Math.PI * 2)
-    this.ctx.fillStyle = Theme.card
-    this.ctx.fill()
-
-    // 中心文字
-    if (hasData) {
-      this.ctx.fillStyle = '#3A4A3C'
-      this.ctx.font = 'bold 22px sans-serif'
-      this.ctx.textAlign = 'center'
-      this.ctx.textBaseline = 'middle'
-      this.ctx.fillText(`${this.filteredRecords.length}`, cx, cy - 6)
-      this.ctx.fillStyle = '#8A9A8C'
-      this.ctx.font = '10px sans-serif'
-      this.ctx.fillText(`${DIMS[this.dim]}计`, cx, cy + 12)
-    } else {
-      this.ctx.fillStyle = '#8A9A8C'
-      this.ctx.font = '11px sans-serif'
-      this.ctx.textAlign = 'center'
-      this.ctx.textBaseline = 'middle'
-      this.ctx.fillText('暂无', cx, cy)
+    if (!hasData) {
+      this.ctx.beginPath()
+      this.ctx.arc(cx, cy, r, 0, Math.PI * 2)
+      this.ctx.fillStyle = Theme.line
+      this.ctx.fill()
     }
-  }
-
-  @Builder
-  StatCard(label: string, value: string, sub: string) {
-    Column() {
-      Text(value)
-        .fontSize(24)
-        .fontWeight(FontWeight.Bold)
-        .fontColor(Theme.primary)
-      Text(label)
-        .fontSize(13)
-        .fontColor(Theme.textSub)
-        .margin({ top: 3 })
-      Text(sub)
-        .fontSize(11)
-        .fontColor(Theme.textSub)
-    }
-    .layoutWeight(1)
-    .padding({ top: 14, bottom: 14 })
-    .borderRadius(14)
-    .backgroundColor(Theme.card)
-    .shadow(Theme.softShadow)
   }
 
   build() {
@@ -205,21 +243,21 @@ export struct StatsPage {
       .padding({ left: 16, bottom: 8 })
 
       Scroll() {
+        // 统一左右 16 边距，三块卡片完全对齐
         Column() {
           // 概览卡
           Row({ space: 8 }) {
-            this.StatCard('次数', `${this.filteredRecords.length}`, DIMS[this.dim])
-            this.StatCard('均分', this.avgRating(this.filteredRecords), '1-5 星')
-            this.StatCard('防护率', `${this.protectionRate(this.filteredRecords)}%`, '带防护')
+            StatCardView({ label: '次数', value: `${this.filteredRecords.length}`, sub: DIMS[this.dim] })
+            StatCardView({ label: '均分', value: this.avgRating(this.filteredRecords), sub: '1-5 星' })
+            StatCardView({ label: '防护率', value: `${this.protectionRate(this.filteredRecords)}%`, sub: '带防护' })
           }
           .width('100%')
-          .padding({ left: 16, right: 16 })
 
-          // 方式占比 — 饼图 + 图例（横排紧凑，消除空白）
-          Row({ space: 14 }) {
+          // 方式占比 — 实心饼图 + 图例（百分比右对齐填满块宽）
+          Row({ space: 16 }) {
             Canvas(this.ctx)
-              .width(130)
-              .height(130)
+              .width(110)
+              .height(110)
               .onReady(() => {
                 this.canvasReady = true
                 this.drawPie()
@@ -235,13 +273,16 @@ export struct StatsPage {
                   Text(METHOD_NAMES[idx])
                     .fontSize(12)
                     .fontColor(Theme.text)
+                  Blank()
                   Text(`${pc}%`)
                     .fontSize(12)
                     .fontWeight(FontWeight.Medium)
                     .fontColor(Theme.methodColor(idx))
                 }
+                .width('100%')
               }, (pc: number, idx: number) => `${idx}-${pc}`)
             }
+            .layoutWeight(1)
             .justifyContent(FlexAlign.Center)
           }
           .width('100%')
@@ -249,45 +290,49 @@ export struct StatsPage {
           .borderRadius(14)
           .backgroundColor(Theme.card)
           .shadow(Theme.softShadow)
-          .margin({ top: 8, left: 16, right: 16 })
-          .justifyContent(FlexAlign.Center)
+          .margin({ top: 8 })
 
-          // 近8周柱状图
+          // 近 3 个时间段柱状图（随 日/月/季/年 联动）
           Column() {
-            Text('近 8 周')
+            Text(`近 3 ${DIMS[this.dim]}`)
               .fontSize(13)
               .fontColor(Theme.textSub)
               .width('100%')
-            Row() {
-              ForEach(this.weekBars(), (n: number, idx: number) => {
+            Row({ space: 24 }) {
+              ForEach(this.periodCounts, (n: number, idx: number) => {
                 Column() {
-                  Blank()
-                  Column()
-                    .width(22)
-                    .height(Math.max(5, n * 16))
-                    .borderRadius(5)
-                    .backgroundColor(n > 0 ? Theme.primary : Theme.line)
                   Text(`${n}`)
+                    .fontSize(12)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor(n > 0 ? Theme.primary : Theme.textSub)
+                  Column()
+                    .width(36)
+                    .height(Math.max(6, Math.round(90 * n / this.maxPeriodCount())))
+                    .borderRadius(6)
+                    .backgroundColor(n > 0 ? Theme.primary : Theme.line)
+                    .margin({ top: 4 })
+                  Text(this.periodLabels[idx])
                     .fontSize(11)
                     .fontColor(Theme.textSub)
-                    .margin({ top: 4 })
+                    .margin({ top: 6 })
                 }
                 .layoutWeight(1)
-                .height(130)
+                .height(140)
                 .justifyContent(FlexAlign.End)
-              }, (n: number, idx: number) => `${idx}-${n}`)
+              }, (n: number, idx: number) => `${this.dim}-${idx}-${n}`)
             }
             .width('100%')
-            .margin({ top: 8 })
+            .margin({ top: 10 })
           }
           .padding(12)
           .borderRadius(14)
           .backgroundColor(Theme.card)
           .shadow(Theme.softShadow)
-          .margin({ top: 8, left: 16, right: 16, bottom: this.bottomPadding + 12 })
+          .margin({ top: 8, bottom: this.bottomPadding + 12 })
           .alignItems(HorizontalAlign.Start)
         }
         .width('100%')
+        .padding({ left: 16, right: 16 })
       }
       .layoutWeight(1)
       .scrollBar(BarState.Off)
