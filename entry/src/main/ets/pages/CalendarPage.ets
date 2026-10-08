@@ -50,26 +50,27 @@ export struct CalendarPage {
   DayCell(d: number) {
     Column() {
       Text(`${d}`)
-        .fontSize(14)
+        .fontSize(15)
+        .fontWeight(this.isToday(d) || this.selDate === this.dateStr(d) ? FontWeight.Medium : FontWeight.Normal)
         .fontColor(this.isToday(d) ? '#FFFFFF' : Theme.text)
-      Row({ space: 2 }) {
+      Row({ space: 3 }) {
         ForEach(this.recordsOf(this.dateStr(d)),
           (r: RecordItem) => {
             Circle()
-              .width(4)
-              .height(4)
+              .width(5)
+              .height(5)
               .fill(Theme.methodColor(r.method))
           }, (r: RecordItem, i: number) => `${r.id}-${i}`)
       }
-      .height(6)
+      .height(7)
     }
-    .layoutWeight(1)
-    .aspectRatio(1)
+    .width('100%')
+    .height('100%')
     .margin(2)
     .justifyContent(FlexAlign.Center)
     .backgroundColor(this.selDate === this.dateStr(d) ? Theme.cardAlt :
       (this.isToday(d) ? Theme.primary : Color.Transparent))
-    .borderRadius(8)
+    .borderRadius(10)
     .onClick(() => {
       this.selDate = this.dateStr(d)
     })
@@ -78,18 +79,18 @@ export struct CalendarPage {
   build() {
     Column() {
       Text('日历')
-        .fontSize(20)
+        .fontSize(22)
         .fontWeight(FontWeight.Bold)
         .fontColor(Theme.text)
         .width('100%')
-        .padding({ left: 16, top: 12, bottom: 8 })
+        .padding({ left: 16, top: 12, bottom: 10 })
 
       // 月份切换
       Row() {
         Text('‹')
-          .fontSize(20)
+          .fontSize(22)
           .fontColor(Theme.primary)
-          .padding({ left: 16, right: 10 })
+          .padding({ left: 16, right: 12 })
           .onClick(() => {
             if (this.month === 1) {
               this.year--
@@ -100,14 +101,14 @@ export struct CalendarPage {
           })
         Blank()
         Text(`${this.year} 年 ${this.month} 月`)
-          .fontSize(15)
+          .fontSize(16)
           .fontWeight(FontWeight.Medium)
           .fontColor(Theme.text)
         Blank()
         Text('›')
-          .fontSize(20)
+          .fontSize(22)
           .fontColor(Theme.primary)
-          .padding({ left: 10, right: 16 })
+          .padding({ left: 12, right: 16 })
           .onClick(() => {
             if (this.month === 12) {
               this.year++
@@ -118,21 +119,22 @@ export struct CalendarPage {
           })
       }
       .width('100%')
+      .height(36)
 
       // 星期头
       Row() {
         ForEach(WEEK_HEAD, (w: string) => {
           Text(w)
-            .fontSize(12)
+            .fontSize(13)
             .fontColor(Theme.textSub)
             .layoutWeight(1)
             .textAlign(TextAlign.Center)
         }, (w: string) => w)
       }
       .width('100%')
-      .padding({ left: 12, right: 12, top: 8 })
+      .padding({ left: 12, right: 12, top: 6, bottom: 2 })
 
-      // 网格
+      // 网格（6 行自适应高度，确保日期格足够大）
       Grid() {
         ForEach(this.leadDays(), (i: number) => {
           GridItem() {
@@ -146,9 +148,10 @@ export struct CalendarPage {
         }, (d: number) => `day-${d}`)
       }
       .columnsTemplate('1fr 1fr 1fr 1fr 1fr 1fr 1fr')
-      .height(260)
+      .rowsTemplate('1fr 1fr 1fr 1fr 1fr 1fr')
       .width('100%')
-      .padding({ left: 12, right: 12 })
+      .aspectRatio(0.86)
+      .padding({ left: 10, right: 10 })
       .enableScrollInteraction(false)
       .scrollBar(BarState.Off)
 
