@@ -20,17 +20,20 @@ struct BarItem {
   @State pressed: boolean = false
 
   build() {
-    Row() {
-      MIcon({ name: this.icon, iconSize: 22, color: this.selected ? Theme.primary : Theme.textSub })
+    // 纵向：图标在上（选中时带胶囊指示）、文字在下，窄屏不挤压
+    Column({ space: 2 }) {
+      Column() {
+        MIcon({ name: this.icon, iconSize: 24, color: this.selected ? Theme.primary : Theme.textSub })
+      }
+      .padding({ left: 18, right: 18, top: 3, bottom: 3 })
+      .borderRadius(16)
+      .backgroundColor(this.selected ? Theme.primaryContainer : Color.Transparent)
       Text(this.label)
-        .fontSize(12)
+        .fontSize(11)
         .fontWeight(this.selected ? FontWeight.Medium : FontWeight.Normal)
         .fontColor(this.selected ? Theme.primary : Theme.textSub)
-        .margin({ left: 5 })
     }
-    .padding({ left: 14, right: 14, top: 8, bottom: 8 })
-    .borderRadius(20)
-    .backgroundColor(this.selected ? Theme.primaryContainer : Color.Transparent)
+    .justifyContent(FlexAlign.Center)
     .scale({ x: this.pressed ? 0.92 : 1, y: this.pressed ? 0.92 : 1 })
     .animation({ duration: 120, curve: Curve.EaseOut })
     .onTouch((event: TouchEvent) => {
@@ -55,7 +58,7 @@ struct Index {
   @State editing: RecordItem | null = null
   @State safeBottom: number = 0
   @StorageProp('appLocked') appLocked: boolean = false
-  private barHeight: number = 62
+  private barHeight: number = 66
 
   aboutToAppear(): void {
     this.reload()
