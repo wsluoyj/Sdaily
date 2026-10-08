@@ -36,7 +36,5 @@ export class Partner {
 /** 设置键 */
 export class PrefKeys {
   static readonly lockEnabled: string = 'lock_enabled'
-  static readonly reminderTime: string = 'reminder_time'   // HH:mm
-  static readonly reminderEnabled: string = 'reminder_enabled'
   static readonly lastBackup: string = 'last_backup'
 }

@@ -1,5 +1,4 @@
 import { RecordItem } from '../model/RecordTypes'
-import { Db } from '../model/Db'
 import { Theme, METHOD_NAMES } from '../theme/Theme'
 
 const DIMS: string[] = ['日', '月', '季', '年']
