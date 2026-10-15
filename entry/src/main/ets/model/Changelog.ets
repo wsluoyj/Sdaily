@@ -16,6 +16,11 @@ function entry(version: string, date: string, items: string[]): ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  entry('1.0.2', '2026-10-09', [
+    '启动页更换为晨光嫩芽健康励志插画，与护眼底色自然衔接',
+    '修正应用图标 S 字母不居中',
+    '新建性生活记录默认体内且已防护'
+  ]),
   entry('1.0.1', '2026-10-08', [
     '记录支持修改日期与时间，默认当前时间',
     '关于页新增版本与更新记录',

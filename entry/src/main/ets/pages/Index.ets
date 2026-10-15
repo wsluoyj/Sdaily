@@ -57,6 +57,10 @@ struct Index {
   @State safeTop: number = 0
   @State safeBottom: number = 0
   @StorageProp('appLocked') appLocked: boolean = false
+  // 启动页
+  @State splashShow: boolean = true
+  @State splashIn: boolean = false
+  @State splashOut: boolean = false
   private barHeight: number = 66
 
   aboutToAppear(): void {
@@ -74,6 +78,21 @@ struct Index {
       this.safeTop = px2vp(area.topRect.height)
       this.safeBottom = px2vp(area.bottomRect.height)
     }).catch(() => {})
+
+    // 启动页：淡入 → 停留 → 淡出
+    setTimeout(() => {
+      animateTo({ duration: 450, curve: Curve.EaseOut }, () => {
+        this.splashIn = true
+      })
+    }, 80)
+    setTimeout(() => {
+      animateTo({ duration: 400, curve: Curve.EaseIn }, () => {
+        this.splashOut = true
+      })
+    }, 1500)
+    setTimeout(() => {
+      this.splashShow = false
+    }, 1950)
   }
 
   reload(): void {
@@ -211,6 +230,56 @@ struct Index {
     .layoutWeight(1)
   }
 
+  @Builder
+  SplashPage() {
+    Stack() {
+      // 健康励志插画（底色与应用背景一致，无缝衔接）
+      Image($r('app.media.splash'))
+        .width('100%')
+        .height('100%')
+        .objectFit(ImageFit.Cover)
+
+      Column() {
+        Blank()
+        // 图标 + 应用名
+        Column() {
+          Image($r('app.media.icon'))
+            .width(108)
+            .height(108)
+            .borderRadius(26)
+            .shadow({ radius: 24, color: '#334E8168', offsetX: 0, offsetY: 10 })
+          Text('私迹')
+            .fontSize(40)
+            .fontWeight(FontWeight.Bold)
+            .fontColor('#3F6E58')
+            .margin({ top: 26 })
+          Text('S D A I L Y')
+            .fontSize(13)
+            .fontColor('#6FA287')
+            .letterSpacing(7)
+            .margin({ top: 10 })
+        }
+        .justifyContent(FlexAlign.Center)
+
+        Blank()
+        Blank()
+        // 励志标语（位于山丘上方的天空区）
+        Text('记录每一天，遇见更好的自己')
+          .fontSize(17)
+          .fontColor('#66806C')
+          .margin({ bottom: 340 })
+      }
+      .width('100%')
+      .height('100%')
+      .scale({ x: this.splashIn ? 1 : 1.05, y: this.splashIn ? 1 : 1.05 })
+      .opacity(this.splashIn ? 1 : 0)
+    }
+    .width('100%')
+    .height('100%')
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
+    .opacity(this.splashOut ? 0 : 1)
+  }
+
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
       Column() {
@@ -246,6 +315,10 @@ struct Index {
             AppStorage.setOrCreate('appLocked', false)
           }
         })
+      }
+
+      if (this.splashShow) {
+        this.SplashPage()
       }
     }
     .width('100%')

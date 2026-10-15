@@ -51,6 +51,9 @@ export struct RecordPage {
       const p = (n: number): string => n < 10 ? '0' + n : '' + n
       this.dateText = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
       this.timeText = `${p(d.getHours())}:${p(d.getMinutes())}`
+      // 性生活默认体内，且默认已防护
+      this.intraIn = true
+      this.protectedAct = true
     }
     setTimeout(() => {
       animateTo({ duration: 280, curve: Curve.EaseOut }, () => {
