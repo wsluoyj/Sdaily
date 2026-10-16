@@ -16,6 +16,10 @@ function entry(version: string, date: string, items: string[]): ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  entry('1.1.3', '2026-10-17', [
+    '启动页图标缩小至 88vp，视觉更协调',
+    '应用锁连续失败 3 次后才显示关闭选项，防止绕过验证直接进入应用'
+  ]),
   entry('1.1.2', '2026-10-17', [
     '修复进入「我的」仍误触发验证（onToggleLock 增加状态一致性检查，替代时序标志）'
   ]),

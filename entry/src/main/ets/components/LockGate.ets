@@ -13,6 +13,7 @@ export struct LockGate {
   onUnlock: () => void = () => {}
   @State tip: string = '正在验证身份…'
   @State failed: boolean = false
+  @State failCount: number = 0
   private finished: boolean = false
 
   aboutToAppear(): void {
@@ -33,6 +34,7 @@ export struct LockGate {
       }, 150)
     } else {
       this.failed = true
+      this.failCount += 1
       this.tip = AppLock.failText(true)
     }
   }
@@ -95,14 +97,21 @@ export struct LockGate {
             this.startVerify()
           })
 
-          // 关闭应用锁：文字链接样式，避免误触；需二次确认
-          Text('无法验证？关闭应用锁')
-            .fontSize(12)
-            .fontColor(Theme.textSub)
-            .opacity(0.7)
-            .onClick(() => {
-              this.disableLock()
-            })
+          // 连续失败 10 次后才显示关闭应用锁选项（防绕过，也防误触）
+          if (this.failCount >= 10) {
+            Text('无法验证？关闭应用锁')
+              .fontSize(12)
+              .fontColor(Theme.textSub)
+              .opacity(0.7)
+              .onClick(() => {
+                this.disableLock()
+              })
+          } else {
+            Text(`验证失败 ${this.failCount} 次，连续失败 10 次后可选择关闭应用锁`)
+              .fontSize(11)
+              .fontColor(Theme.textSub)
+              .opacity(0.6)
+          }
         }
         .margin({ top: 28 })
       } else {
