@@ -16,6 +16,10 @@ function entry(version: string, date: string, items: string[]): ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  entry('1.0.7', '2026-10-17', [
+    '修复桌面图标整圈白边（分层图标背景恢复全幅不透明，由系统蒙版裁切）',
+    '修复应用锁 E401：challenge 改为 32 字节随机数'
+  ]),
   entry('1.0.6', '2026-10-17', [
     '修复桌面图标四角残留白边（背景改为圆角矩形实绘 + 2 倍超采样）',
     '应用锁补充 E401 等错误码的明确提示文案'
