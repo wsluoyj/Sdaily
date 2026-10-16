@@ -24,8 +24,11 @@ export default class EntryAbility extends UIAbility {
   }
 
   onWindowStageCreate(windowStage: window.WindowStage): void {
-    // 沉浸式：状态栏/导航栏透明 + 深色文字图标（应用背景为浅绿护眼色）
+    // 沉浸式：窗口全屏布局（背景铺到状态栏/手势条后面）+ 深色系统栏文字
     windowStage.getMainWindow().then((win: window.Window) => {
+      win.setWindowLayoutFullScreen(true).catch((e: Error) => {
+        hilog.error(0x0000, 'Sdaily', 'setWindowLayoutFullScreen failed: %{public}s', e.message)
+      })
       win.setWindowSystemBarProperties({
         statusBarColor: '#00000000',
         statusBarContentColor: '#FF333333',

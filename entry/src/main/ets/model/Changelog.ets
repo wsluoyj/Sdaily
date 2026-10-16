@@ -16,6 +16,12 @@ function entry(version: string, date: string, items: string[]): ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  entry('1.0.5', '2026-10-16', [
+    '修复真机手势条区域未沉浸（底栏与小白条之间的空隙）',
+    '重绘应用图标：1024 高清全幅不透明，彻底解决图标未铺满',
+    '系统启动窗首帧图标改为预圆角，启动页图标圆角更自然',
+    '应用锁验证失败时提示具体原因，便于真机排查'
+  ]),
   entry('1.0.4', '2026-10-16', [
     '修复删除 / 编辑记录后首页列表与日历圆点不实时刷新的问题'
   ]),

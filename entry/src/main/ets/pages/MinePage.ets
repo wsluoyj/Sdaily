@@ -128,9 +128,7 @@ export struct MinePage {
       await Db.setPref(PrefKeys.lockEnabled, '1')
       this.toast('应用锁已开启')
     } else {
-      this.toast(AppLock.lastUnavailable
-        ? '未检测到可用指纹或面容，请先在系统设置中录入'
-        : '验证未通过，未开启')
+      this.toast(AppLock.failText(false))
       setTimeout(() => {
         this.lockOn = false
       }, 300)

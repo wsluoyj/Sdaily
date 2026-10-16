@@ -74,9 +74,13 @@ struct Index {
     })
     const ctx = getContext(this)
     window.getLastWindow(ctx).then((win: window.Window) => {
-      const area = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM)
-      this.safeTop = px2vp(area.topRect.height)
-      this.safeBottom = px2vp(area.bottomRect.height)
+      const sys = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM)
+      // 真机上小白条（手势指示条）属于 NAVIGATION_BAR_INDICATOR，与 SYSTEM 取最大值
+      const ind = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR)
+      const topPx = Math.max(sys.topRect.height, ind.topRect.height)
+      const bottomPx = Math.max(sys.bottomRect.height, ind.bottomRect.height)
+      this.safeTop = px2vp(topPx)
+      this.safeBottom = px2vp(bottomPx)
     }).catch(() => {})
 
     // 启动页：淡入 → 停留 → 淡出
@@ -246,7 +250,7 @@ struct Index {
           Image($r('app.media.icon'))
             .width(108)
             .height(108)
-            .borderRadius(26)
+            .borderRadius(32)
             .shadow({ radius: 24, color: '#334E8168', offsetX: 0, offsetY: 10 })
           Text('私迹')
             .fontSize(40)
