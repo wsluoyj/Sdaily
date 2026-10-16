@@ -97,7 +97,7 @@ export struct LockGate {
             this.startVerify()
           })
 
-          // 连续失败 10 次后才显示关闭应用锁选项（防绕过，也防误触）
+          // 连续失败 10 次后显示关闭应用锁选项（功能保留，文案不提示）
           if (this.failCount >= 10) {
             Text('无法验证？关闭应用锁')
               .fontSize(12)
@@ -107,7 +107,7 @@ export struct LockGate {
                 this.disableLock()
               })
           } else {
-            Text(`验证失败 ${this.failCount} 次，连续失败 10 次后可选择关闭应用锁`)
+            Text(`验证失败 ${this.failCount} 次`)
               .fontSize(11)
               .fontColor(Theme.textSub)
               .opacity(0.6)
