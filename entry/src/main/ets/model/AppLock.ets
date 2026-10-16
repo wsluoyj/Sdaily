@@ -1,5 +1,6 @@
 import { userAuth } from '@kit.UserAuthenticationKit'
 import { BusinessError } from '@kit.BasicServicesKit'
+import { common } from '@kit.AbilityKit'
 import { Db } from './Db'
 
 /**
@@ -139,7 +140,8 @@ export class AppLock {
         }
         const widgetParam: userAuth.WidgetParam = {
           title: '解锁 Sdaily 私迹',
-          navigationButtonText: '取消'
+          navigationButtonText: '取消',
+          uiContext: Db.uiCtx as common.Context
         }
         const api = userAuth.getUserAuthInstance(authParam, widgetParam)
         apiRef = api
