@@ -92,8 +92,15 @@ export class Db {
     return r
   }
 
+  private static requireStore(): relationalStore.RdbStore {
+    if (Db.store === null) {
+      throw new Error('数据库尚未初始化，请先调用 Db.init()')
+    }
+    return Db.store
+  }
+
   static async addRecord(r: RecordItem): Promise<void> {
-    const s = Db.store!
+    const s = Db.requireStore()
     const bucket: relationalStore.ValuesBucket = {
       'date': r.date, 'time': r.time, 'method': r.method,
       'toys': r.toys ? 1 : 0, 'durationMin': r.durationMin, 'rating': r.rating,
@@ -106,7 +113,7 @@ export class Db {
   }
 
   static async updateRecord(r: RecordItem): Promise<void> {
-    const s = Db.store!
+    const s = Db.requireStore()
     const bucket: relationalStore.ValuesBucket = {
       'date': r.date, 'time': r.time, 'method': r.method,
       'toys': r.toys ? 1 : 0, 'durationMin': r.durationMin, 'rating': r.rating,
@@ -123,12 +130,12 @@ export class Db {
   static async deleteRecord(id: number): Promise<void> {
     const pred = new relationalStore.RdbPredicates('records')
     pred.equalTo('id', id)
-    await Db.store!.delete(pred)
+    await Db.requireStore().delete(pred)
   }
 
   /** 恢复备份：单事务整体替换（保留原 id；不动 settings） */
   static async replaceAll(partners: Partner[], records: RecordItem[]): Promise<void> {
-    const s = Db.store!
+    const s = Db.requireStore()
     s.beginTransaction()
     try {
       await s.executeSql('DELETE FROM records')
@@ -161,7 +168,7 @@ export class Db {
   static async listRecords(): Promise<RecordItem[]> {
     const pred = new relationalStore.RdbPredicates('records')
     pred.orderByDesc('date').orderByDesc('time').orderByDesc('id')
-    const rs = await Db.store!.query(pred)
+    const rs = await Db.requireStore().query(pred)
     const list: RecordItem[] = []
     while (rs.goToNextRow()) {
       list.push(Db.rowToRecord(rs))
@@ -175,7 +182,7 @@ export class Db {
     const mm = month < 10 ? '0' + month : '' + month
     const pred = new relationalStore.RdbPredicates('records')
     pred.like('date', `${year}-${mm}-%`)
-    const rs = await Db.store!.query(pred)
+    const rs = await Db.requireStore().query(pred)
     const set = new Set<string>()
     while (rs.goToNextRow()) {
       set.add(rs.getString(rs.getColumnIndex('date')))
@@ -188,21 +195,21 @@ export class Db {
 
   static async addPartner(name: string): Promise<void> {
     const bucket: relationalStore.ValuesBucket = { 'name': name, 'archived': 0, 'created': Db.now() }
-    await Db.store!.insert('partners', bucket)
+    await Db.requireStore().insert('partners', bucket)
   }
 
   static async renamePartner(id: number, name: string): Promise<void> {
     const pred = new relationalStore.RdbPredicates('partners')
     pred.equalTo('id', id)
     const bucket: relationalStore.ValuesBucket = { 'name': name }
-    await Db.store!.update(bucket, pred)
+    await Db.requireStore().update(bucket, pred)
   }
 
   static async setPartnerArchived(id: number, archived: boolean): Promise<void> {
     const pred = new relationalStore.RdbPredicates('partners')
     pred.equalTo('id', id)
     const bucket: relationalStore.ValuesBucket = { 'archived': archived ? 1 : 0 }
-    await Db.store!.update(bucket, pred)
+    await Db.requireStore().update(bucket, pred)
   }
 
   static async listPartners(includeArchived: boolean): Promise<Partner[]> {
@@ -211,7 +218,7 @@ export class Db {
       pred.equalTo('archived', 0)
     }
     pred.orderByAsc('archived').orderByAsc('name')
-    const rs = await Db.store!.query(pred)
+    const rs = await Db.requireStore().query(pred)
     const list: Partner[] = []
     while (rs.goToNextRow()) {
       const p = new Partner()
@@ -227,7 +234,7 @@ export class Db {
 
   static async partnerCounts(): Promise<Map<number, number>> {
     const pred = new relationalStore.RdbPredicates('records')
-    const rs = await Db.store!.query(pred)
+    const rs = await Db.requireStore().query(pred)
     const map = new Map<number, number>()
     while (rs.goToNextRow()) {
       const pid = rs.getLong(rs.getColumnIndex('partnerId'))
@@ -244,7 +251,7 @@ export class Db {
   static async getPref(key: string, def: string): Promise<string> {
     const pred = new relationalStore.RdbPredicates('settings')
     pred.equalTo('key', key)
-    const rs = await Db.store!.query(pred)
+    const rs = await Db.requireStore().query(pred)
     let v = def
     if (rs.goToFirstRow()) {
       v = rs.getString(rs.getColumnIndex('value'))
@@ -256,15 +263,15 @@ export class Db {
   static async setPref(key: string, value: string): Promise<void> {
     const pred = new relationalStore.RdbPredicates('settings')
     pred.equalTo('key', key)
-    const rows = await Db.store!.query(pred)
+    const rows = await Db.requireStore().query(pred)
     const exists = rows.rowCount > 0
     rows.close()
     if (exists) {
       const bucket: relationalStore.ValuesBucket = { 'value': value }
-      await Db.store!.update(bucket, pred)
+      await Db.requireStore().update(bucket, pred)
     } else {
       const bucket: relationalStore.ValuesBucket = { 'key': key, 'value': value }
-      await Db.store!.insert('settings', bucket)
+      await Db.requireStore().insert('settings', bucket)
     }
   }
 

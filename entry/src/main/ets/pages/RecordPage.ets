@@ -62,12 +62,20 @@ export struct RecordPage {
     }, 16)
   }
 
+  private destroyed: boolean = false
+
+  aboutToDisappear(): void {
+    this.destroyed = true
+  }
+
   close(): void {
     animateTo({ duration: 200, curve: Curve.EaseIn }, () => {
       this.sheetUp = false
     })
     setTimeout(() => {
-      this.onClose()
+      if (!this.destroyed) {
+        this.onClose()
+      }
     }, 180)
   }
 

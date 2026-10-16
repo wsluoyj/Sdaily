@@ -16,6 +16,10 @@ function entry(version: string, date: string, items: string[]): ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  entry('1.1.6', '2026-10-17', [
+    '修复 RecordPage/Index 组件销毁后回调仍执行的泄漏问题',
+    '数据库所有操作增加空指针防护（requireStore）'
+  ]),
   entry('1.1.5', '2026-10-17', [
     '启动窗图标改为 192x192 小尺寸，不再过大突兀'
   ]),

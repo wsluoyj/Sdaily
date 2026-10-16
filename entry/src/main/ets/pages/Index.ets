@@ -63,12 +63,19 @@ struct Index {
   @State splashOut: boolean = false
   private barHeight: number = 66
 
+  private destroyed: boolean = false
+
+  aboutToDisappear(): void {
+    this.destroyed = true
+  }
+
   aboutToAppear(): void {
     this.reload()
     // 应用锁状态由 EntryAbility.onForeground 统一设置，此处不再重复设置，
     // 避免异步回调在组件重建后执行导致 appLocked 被异常置为 true 的竞态
     const ctx = getContext(this)
     window.getLastWindow(ctx).then((win: window.Window) => {
+      if (this.destroyed) return
       const sys = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM)
       // 真机上小白条（手势指示条）属于 NAVIGATION_BAR_INDICATOR，与 SYSTEM 取最大值
       const ind = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR)
@@ -78,25 +85,30 @@ struct Index {
       this.safeBottom = px2vp(bottomPx)
     }).catch(() => {})
 
-    // 启动页：淡入 → 停留 → 淡出
+    // 启动页：淡入 → 停留 → 淡出（组件销毁后不再执行回调）
     setTimeout(() => {
+      if (this.destroyed) return
       animateTo({ duration: 450, curve: Curve.EaseOut }, () => {
         this.splashIn = true
       })
     }, 80)
     setTimeout(() => {
+      if (this.destroyed) return
       animateTo({ duration: 400, curve: Curve.EaseIn }, () => {
         this.splashOut = true
       })
     }, 1500)
     setTimeout(() => {
+      if (this.destroyed) return
       this.splashShow = false
     }, 1950)
   }
 
   reload(): void {
     Db.whenReady().then(() => {
+      if (this.destroyed) return
       Db.listRecords().then((list: RecordItem[]) => {
+        if (this.destroyed) return
         this.records = list
       })
     })
