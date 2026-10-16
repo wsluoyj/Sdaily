@@ -16,6 +16,9 @@ function entry(version: string, date: string, items: string[]): ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  entry('1.1.5', '2026-10-17', [
+    '启动窗图标改为 192x192 小尺寸，不再过大突兀'
+  ]),
   entry('1.1.4', '2026-10-17', [
     '启动页图标再缩小至 72vp，视觉更精致',
     '应用锁失败计数提示不再透露关闭选项的存在'
