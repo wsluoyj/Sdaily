@@ -22,6 +22,11 @@ export struct CalendarPage {
     return this.records.filter((r: RecordItem) => r.date === date)
   }
 
+  /** 记录集签名：任何增删改都会改变行键，强制网格重建以实时刷新圆点 */
+  recordsSig(): string {
+    return this.records.map((r: RecordItem): string => `${r.id}_${r.updated}`).join(',')
+  }
+
   dateStr(d: number): string {
     const mm = this.month < 10 ? '0' + this.month : '' + this.month
     const dd = d < 10 ? '0' + d : '' + d
@@ -84,7 +89,7 @@ export struct CalendarPage {
                 .height(7)
                 .borderRadius(3.5)
                 .backgroundColor(this.dotColor(r, d))
-            }, (r: RecordItem, i: number) => `${r.id}-${i}`)
+            }, (r: RecordItem, i: number) => `${r.id}_${r.updated}-${i}`)
         }
         .height(9)
         .margin({ top: 3 })
@@ -170,7 +175,7 @@ export struct CalendarPage {
             }, (d: number, colIdx: number) => `${rowIdx}-${colIdx}`)
           }
           .width('100%')
-        }, (row: number[], rowIdx: number) => `row-${rowIdx}`)
+        }, (row: number[], rowIdx: number) => `${this.year}-${this.month}-${rowIdx}-${this.recordsSig()}`)
       }
       .width('100%')
       .padding({ left: 8, right: 8 })
@@ -226,7 +231,7 @@ export struct CalendarPage {
                 this.onEdit(r)
               })
             }
-          }, (r: RecordItem) => `${r.id}`)
+          }, (r: RecordItem) => `${r.id}_${r.updated}`)
         }
         .layoutWeight(1)
         .width('100%')

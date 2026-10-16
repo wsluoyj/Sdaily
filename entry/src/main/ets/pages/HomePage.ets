@@ -275,8 +275,8 @@ export struct HomePage {
               ListItem() {
                 this.RecordCard(r)
               }
-            }, (r: RecordItem) => `${r.id}`)
-          }, (g: DayGroup) => g.date)
+            }, (r: RecordItem) => `${r.id}_${r.updated}`)
+          }, (g: DayGroup) => `${g.date}|${g.list.map((r: RecordItem): string => `${r.id}_${r.updated}`).join(',')}`)
         }
         .width('100%')
         .layoutWeight(1)

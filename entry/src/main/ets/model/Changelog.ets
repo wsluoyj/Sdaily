@@ -16,6 +16,9 @@ function entry(version: string, date: string, items: string[]): ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  entry('1.0.4', '2026-10-16', [
+    '修复删除 / 编辑记录后首页列表与日历圆点不实时刷新的问题'
+  ]),
   entry('1.0.3', '2026-10-15', [
     '修复实机无法开启指纹 / 面容应用锁的问题（验证等待不再被短超时打断）',
     '未录入生物特征时给出明确提示'
