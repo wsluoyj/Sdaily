@@ -20,6 +20,8 @@ export struct MinePage {
 
   // 应用锁
   @State lockOn: boolean = false
+  /** 标志：正在程序化同步 lockOn（aboutToAppear 读取 pref），防止触发 Toggle.onChange 误调 verify */
+  private lockSyncing: boolean = false
 
   // 伴侣名输入弹窗
   @State showNameDlg: boolean = false
@@ -47,8 +49,10 @@ export struct MinePage {
 
   aboutToAppear(): void {
     this.reload()
+    this.lockSyncing = true
     Db.getLockEnabled().then((v: boolean) => {
       this.lockOn = v
+      this.lockSyncing = false
     })
     try {
       const info = bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT)
@@ -116,6 +120,10 @@ export struct MinePage {
   // ---------- 应用锁 ----------
 
   async onToggleLock(isOn: boolean): Promise<void> {
+    // 程序化同步（aboutToAppear 读取 pref）不触发验证
+    if (this.lockSyncing) {
+      return
+    }
     if (!isOn) {
       await Db.setPref(PrefKeys.lockEnabled, '0')
       this.lockOn = false
