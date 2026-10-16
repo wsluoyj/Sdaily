@@ -16,6 +16,9 @@ function entry(version: string, date: string, items: string[]): ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  entry('1.1.2', '2026-10-17', [
+    '修复进入「我的」仍误触发验证（onToggleLock 增加状态一致性检查，替代时序标志）'
+  ]),
   entry('1.1.1', '2026-10-17', [
     '修复进入「我的」时 Toggle 状态同步误触发验证（加 lockSyncing 防护标志）'
   ]),
