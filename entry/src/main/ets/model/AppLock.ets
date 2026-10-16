@@ -1,5 +1,6 @@
 import { userAuth } from '@kit.UserAuthenticationKit'
 import { BusinessError } from '@kit.BasicServicesKit'
+import { Db } from './Db'
 
 /**
  * 应用锁：指纹 / 面容（userAuth）。
@@ -44,6 +45,15 @@ export class AppLock {
       return short ? '未检测到可用指纹或面容' : '未检测到可用指纹或面容，请先在系统设置中录入'
     }
     const c = AppLock.lastCode
+    if (c === 'E401') {
+      return short ? '参数校验失败' : '参数校验失败(E401)，请更新到最新版本重试'
+    }
+    if (c === '12500001') {
+      return short ? '验证失败' : '验证失败，请重试'
+    }
+    if (c === '12500003') {
+      return short ? '已取消' : '已取消验证'
+    }
     if (c === '12500007') {
       return short ? '系统验证服务忙' : '系统验证服务忙，请稍后重试'
     }

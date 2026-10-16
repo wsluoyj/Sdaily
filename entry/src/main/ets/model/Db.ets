@@ -8,11 +8,14 @@ import { RecordItem, Partner, PrefKeys } from './RecordTypes'
 export class Db {
   private static store: relationalStore.RdbStore | null = null
   private static ready: Promise<void> | null = null
+  /** UIAbility 上下文：保存给需要 UIAbility 级 context 的组件（如 userAuth）复用 */
+  static uiCtx: common.UIAbilityContext | null = null
 
   static init(ctx: common.Context): Promise<void> {
     if (Db.ready !== null) {
       return Db.ready
     }
+    Db.uiCtx = ctx as common.UIAbilityContext
     Db.ready = Db.doInit(ctx)
     return Db.ready
   }
