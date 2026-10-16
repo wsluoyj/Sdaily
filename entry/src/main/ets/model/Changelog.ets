@@ -16,6 +16,11 @@ function entry(version: string, date: string, items: string[]): ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  entry('1.0.9', '2026-10-17', [
+    '启动页首帧图标恢复圆角（startWindowIcon 指向预圆角合成图）',
+    '应用锁验证失败时提供「重试」与「关闭应用锁」选项，不再卡死',
+    '开启锁验证失败时提示「保持开启」，不再误回滚开关'
+  ]),
   entry('1.0.8', '2026-10-17', [
     '修复应用锁 E401：WidgetParam 传入 uiContext（API 26 系统要求）'
   ]),

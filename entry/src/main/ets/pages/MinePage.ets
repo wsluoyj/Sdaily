@@ -128,10 +128,9 @@ export struct MinePage {
       await Db.setPref(PrefKeys.lockEnabled, '1')
       this.toast('应用锁已开启')
     } else {
-      this.toast(AppLock.failText(false))
-      setTimeout(() => {
-        this.lockOn = false
-      }, 300)
+      // 验证失败但 pref 仍为开启：提示用户锁保持开启，不回滚 UI 避免状态闪烁
+      this.toast(`${AppLock.failText(false)}，应用锁保持开启`)
+      // 无需回滚 this.lockOn，因为 aboutToAppear 会重新读取 pref 同步状态
     }
   }
 

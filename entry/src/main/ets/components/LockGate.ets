@@ -1,9 +1,12 @@
 import { Theme } from '../theme/Theme'
 import { AppIcon, MIcon } from '../theme/AppIcons'
 import { AppLock } from '../model/AppLock'
+import { Db } from '../model/Db'
+import { promptAction } from '@kit.ArkUI'
 
 /**
  * 全屏应用锁遮罩：冷启动 / 回前台时覆盖在所有内容之上。
+ * 验证失败时提供「重试」与「关闭应用锁」两个选项，避免用户被卡死在锁屏页。
  */
 @Component
 export struct LockGate {
@@ -34,6 +37,24 @@ export struct LockGate {
     }
   }
 
+  disableLock(): void {
+    promptAction.showDialog({
+      title: '关闭应用锁？',
+      message: '关闭后下次启动将不再验证指纹 / 面容',
+      buttons: [
+        { text: '取消', color: Theme.textSub },
+        { text: '关闭', color: Theme.danger }
+      ]
+    }).then((result) => {
+      if (result.index === 1) {
+        Db.setPref('lock_enabled', '0').then(() => {
+          this.finished = true
+          this.onUnlock()
+        })
+      }
+    })
+  }
+
   build() {
     Column() {
       Column() {
@@ -58,21 +79,36 @@ export struct LockGate {
         .margin({ top: 8 })
 
       if (this.failed) {
-        Row() {
-          Text('指纹 / 面容解锁')
-            .fontSize(15)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(Theme.white)
+        Column({ space: 16 }) {
+          Row() {
+            Text('重试验证')
+              .fontSize(15)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(Theme.white)
+          }
+          .height(48)
+          .padding({ left: 32, right: 32 })
+          .borderRadius(24)
+          .backgroundColor(Theme.primary)
+          .shadow(Theme.fabShadow)
+          .onClick(() => {
+            this.startVerify()
+          })
+
+          Row() {
+            Text('关闭应用锁')
+              .fontSize(14)
+              .fontColor(Theme.textSub)
+          }
+          .height(40)
+          .padding({ left: 24, right: 24 })
+          .borderRadius(20)
+          .backgroundColor(Theme.input)
+          .onClick(() => {
+            this.disableLock()
+          })
         }
-        .height(48)
-        .padding({ left: 32, right: 32 })
-        .borderRadius(24)
-        .backgroundColor(Theme.primary)
-        .shadow(Theme.fabShadow)
         .margin({ top: 28 })
-        .onClick(() => {
-          this.startVerify()
-        })
       } else {
         LoadingProgress()
           .width(34)
