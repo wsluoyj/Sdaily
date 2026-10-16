@@ -65,13 +65,8 @@ struct Index {
 
   aboutToAppear(): void {
     this.reload()
-    Db.whenReady().then(() => {
-      Db.getLockEnabled().then((on: boolean) => {
-        if (on) {
-          AppStorage.setOrCreate('appLocked', true)
-        }
-      })
-    })
+    // 应用锁状态由 EntryAbility.onForeground 统一设置，此处不再重复设置，
+    // 避免异步回调在组件重建后执行导致 appLocked 被异常置为 true 的竞态
     const ctx = getContext(this)
     window.getLastWindow(ctx).then((win: window.Window) => {
       const sys = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM)

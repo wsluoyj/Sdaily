@@ -79,7 +79,7 @@ export struct LockGate {
         .margin({ top: 8 })
 
       if (this.failed) {
-        Column({ space: 16 }) {
+        Column({ space: 20 }) {
           Row() {
             Text('重试验证')
               .fontSize(15)
@@ -95,18 +95,14 @@ export struct LockGate {
             this.startVerify()
           })
 
-          Row() {
-            Text('关闭应用锁')
-              .fontSize(14)
-              .fontColor(Theme.textSub)
-          }
-          .height(40)
-          .padding({ left: 24, right: 24 })
-          .borderRadius(20)
-          .backgroundColor(Theme.input)
-          .onClick(() => {
-            this.disableLock()
-          })
+          // 关闭应用锁：文字链接样式，避免误触；需二次确认
+          Text('无法验证？关闭应用锁')
+            .fontSize(12)
+            .fontColor(Theme.textSub)
+            .opacity(0.7)
+            .onClick(() => {
+              this.disableLock()
+            })
         }
         .margin({ top: 28 })
       } else {

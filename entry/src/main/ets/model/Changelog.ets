@@ -16,6 +16,10 @@ function entry(version: string, date: string, items: string[]): ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  entry('1.1.0', '2026-10-17', [
+    '修复解锁成功后进入「我的」仍误触发验证（移除 Index 竞态设置）',
+    '应用锁关闭入口改为隐蔽文字链接，防误触，仍需二次确认'
+  ]),
   entry('1.0.9', '2026-10-17', [
     '启动页首帧图标恢复圆角（startWindowIcon 指向预圆角合成图）',
     '应用锁验证失败时提供「重试」与「关闭应用锁」选项，不再卡死',
