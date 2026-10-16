@@ -16,6 +16,10 @@ function entry(version: string, date: string, items: string[]): ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  entry('1.0.3', '2026-10-15', [
+    '修复实机无法开启指纹 / 面容应用锁的问题（验证等待不再被短超时打断）',
+    '未录入生物特征时给出明确提示'
+  ]),
   entry('1.0.2', '2026-10-09', [
     '启动页更换为晨光嫩芽健康励志插画，与护眼底色自然衔接',
     '修正应用图标 S 字母不居中',

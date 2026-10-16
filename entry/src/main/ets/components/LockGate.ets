@@ -30,7 +30,7 @@ export struct LockGate {
       }, 150)
     } else {
       this.failed = true
-      this.tip = '验证未通过，请重试'
+      this.tip = AppLock.lastUnavailable ? '未检测到可用指纹或面容' : '验证未通过，请重试'
     }
   }
 
