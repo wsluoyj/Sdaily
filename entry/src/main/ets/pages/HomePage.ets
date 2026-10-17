@@ -32,6 +32,8 @@ export struct HomePage {
   onAdd: () => void = () => {}
   onEdit: (r: RecordItem) => void = (_r: RecordItem) => {}
   @State pressedId: number = -1
+  private touchDownX: number = 0
+  private touchDownY: number = 0
 
   private monthCount(): number {
     const now = new Date()
@@ -216,10 +218,17 @@ export struct HomePage {
     .onTouch((event: TouchEvent) => {
       if (event.type === TouchType.Down) {
         this.pressedId = r.id
+        this.touchDownX = event.touches[0].x
+        this.touchDownY = event.touches[0].y
       } else if (event.type === TouchType.Up || event.type === TouchType.Cancel) {
         this.pressedId = -1
         if (event.type === TouchType.Up) {
-          this.onEdit(r)
+          const dx = Math.abs(event.touches[0].x - this.touchDownX)
+          const dy = Math.abs(event.touches[0].y - this.touchDownY)
+          // 移动距离超过阈值视为滑动，不触发编辑
+          if (dx < 10 && dy < 10) {
+            this.onEdit(r)
+          }
         }
       }
     })
