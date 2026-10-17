@@ -212,24 +212,24 @@ struct Index {
       if (this.curTab === 0) {
         HomePage({
           records: this.records,
-          bottomPadding: this.barHeight,
+          bottomPadding: 16,
           onAdd: () => { this.openEditor(null) },
           onEdit: (r: RecordItem) => { this.openEditor(r) }
         })
           .transition(TransitionEffect.opacity(0).combine(TransitionEffect.translate({ y: 12 })))
       } else if (this.curTab === 1) {
-        StatsPage({ records: this.records, bottomPadding: this.barHeight + this.safeBottom })
+        StatsPage({ records: this.records, bottomPadding: 16 })
           .transition(TransitionEffect.opacity(0).combine(TransitionEffect.translate({ y: 12 })))
       } else if (this.curTab === 2) {
         CalendarPage({
           records: this.records,
-          bottomPadding: this.barHeight + this.safeBottom,
+          bottomPadding: 16,
           onEdit: (r: RecordItem) => { this.openEditor(r) }
         })
           .transition(TransitionEffect.opacity(0).combine(TransitionEffect.translate({ y: 12 })))
       } else {
         MinePage({
-          bottomPadding: this.barHeight + this.safeBottom,
+          bottomPadding: 16,
           onDataChanged: () => {
             this.reload()
           }
