@@ -288,8 +288,7 @@ export struct HomePage {
           }, (g: DayGroup) => `${g.date}|${g.list.map((r: RecordItem): string => `${r.id}_${r.updated}`).join(',')}`)
         }
         .width('100%')
-        .layoutWeight(1)
-        .padding({ left: 16, right: 16, top: 14, bottom: this.bottomPadding + 12 })
+        .padding({ left: 16, right: 16, top: 14, bottom: this.bottomPadding })
         .scrollBar(BarState.Off)
         .edgeEffect(EdgeEffect.Spring)
       }

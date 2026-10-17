@@ -212,7 +212,7 @@ struct Index {
       if (this.curTab === 0) {
         HomePage({
           records: this.records,
-          bottomPadding: this.barHeight + this.safeBottom,
+          bottomPadding: this.barHeight,
           onAdd: () => { this.openEditor(null) },
           onEdit: (r: RecordItem) => { this.openEditor(r) }
         })
