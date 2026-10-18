@@ -63,6 +63,29 @@ struct Index {
   @State splashOut: boolean = false
   private barHeight: number = 66
 
+  // 「我的」页覆盖弹窗的返回处理器（由 MinePage 注册）
+  private mineBackHandler: () => boolean = () => false
+
+  // 返回键 / 侧滑返回手势：逐级收起，不直接退桌面
+  onBackPress(): boolean {
+    // 1. 记录编辑页（最上层覆盖）
+    if (this.showEditor) {
+      this.closeEditor()
+      return true
+    }
+    // 2. 「我的」页内覆盖弹窗（关于/恢复预览/密码/命名/伴侣管理）
+    if (this.mineBackHandler()) {
+      return true
+    }
+    // 3. 非首页 tab 先回首页
+    if (this.curTab !== 0) {
+      this.switchTab(0)
+      return true
+    }
+    // 4. 首页正常退出（锁定页/启动页也允许退出，回前台会重新加锁）
+    return false
+  }
+
   private destroyed: boolean = false
 
   aboutToDisappear(): void {
@@ -230,6 +253,7 @@ struct Index {
       } else {
         MinePage({
           bottomPadding: 16,
+          registerBack: (h: () => boolean) => { this.mineBackHandler = h },
           onDataChanged: () => {
             this.reload()
           }

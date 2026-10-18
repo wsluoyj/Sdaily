@@ -13,6 +13,8 @@ import { BusinessError } from '@kit.BasicServicesKit'
 export struct MinePage {
   bottomPadding: number = 80
   onDataChanged: () => void = () => {}
+  // 注册自己的返回处理器，让 Index 统一拦截侧滑/返回键
+  registerBack: (handler: () => boolean) => void = () => {}
 
   @State partners: Partner[] = []
   @State counts: Map<number, number> = new Map()
@@ -46,6 +48,7 @@ export struct MinePage {
   @State versionName: string = '1.0.0'
 
   aboutToAppear(): void {
+    this.registerBack(() => this.closeTopOverlay())
     this.reload()
     Db.getLockEnabled().then((v: boolean) => {
       this.lockOn = v
@@ -56,6 +59,16 @@ export struct MinePage {
     } catch (e) {
       // 读取失败时保持默认版本号
     }
+  }
+
+  // 返回时逐级收起最上层弹窗，返回 true 表示已消费该次返回
+  closeTopOverlay(): boolean {
+    if (this.showAbout) { this.showAbout = false; return true }
+    if (this.showPreview) { this.showPreview = false; return true }
+    if (this.showPwDlg) { this.showPwDlg = false; return true }
+    if (this.showNameDlg) { this.showNameDlg = false; return true }
+    if (this.showManage) { this.showManage = false; return true }
+    return false
   }
 
   toast(msg: string): void {
