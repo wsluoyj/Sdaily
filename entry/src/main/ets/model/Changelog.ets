@@ -16,6 +16,11 @@ function entry(version: string, date: string, items: string[]): ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  entry('1.1.7', '2026-10-18', [
+    '修复首页记录卡片上滑动会误弹出编辑页',
+    '修复首页列表底部大块空白、记录被底栏遮挡',
+    '返回键与左右侧滑：先逐级关闭编辑页/弹窗/回首页，不再直接退出'
+  ]),
   entry('1.1.6', '2026-10-17', [
     '修复 RecordPage/Index 组件销毁后回调仍执行的泄漏问题',
     '数据库所有操作增加空指针防护（requireStore）'
