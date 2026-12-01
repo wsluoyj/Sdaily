@@ -37,4 +37,6 @@ export class Partner {
 export class PrefKeys {
   static readonly lockEnabled: string = 'lock_enabled'
   static readonly lastBackup: string = 'last_backup'
+  /** 上次新建记录时选择的表单值（用于下次新建时预填） */
+  static readonly lastForm: string = 'last_form'
 }

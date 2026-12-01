@@ -16,6 +16,11 @@ function entry(version: string, date: string, items: string[]): ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  entry('1.1.8', '2026-12-01', [
+    '新建记录自动沿用上次选择的方式、器具、满意度、伴侣、地点与防护设置',
+    '新增数据导出为 Excel 表格（.xlsx），可设置密码加密保护',
+    '新增从 Excel 表格导入数据，导入前预览并二次确认'
+  ]),
   entry('1.1.7', '2026-10-18', [
     '修复首页记录卡片上滑动会误弹出编辑页',
     '修复首页列表底部大块空白、记录被底栏遮挡',

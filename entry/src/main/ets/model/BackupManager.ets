@@ -110,6 +110,11 @@ export class BackupManager {
   }
 
   static encryptBytes(plain: Uint8Array, password: string): Uint8Array {
+    return BackupManager.encryptWithMagic(plain, password, MAGIC)
+  }
+
+  /** 通用加密容器：magic 用于区分文件类型（备份 / Excel 导出） */
+  static encryptWithMagic(plain: Uint8Array, password: string, magic: string): Uint8Array {
     const random = cryptoFramework.createRandom()
     const salt = random.generateRandomSync(SALT_LEN).data
     const iv = random.generateRandomSync(IV_LEN).data
@@ -125,21 +130,25 @@ export class BackupManager {
     cipher.initSync(cryptoFramework.CryptoMode.ENCRYPT_MODE, key, spec)
     // GCM 模式 doFinalSync 输出 = 密文本体 + 末尾 16 字节 tag
     const ctWithTag = cipher.doFinalSync({ data: plain }).data
-    const magicBytes = BackupManager.encoder.encodeInto(MAGIC)
+    const magicBytes = BackupManager.encoder.encodeInto(magic)
     return BackupManager.concat([magicBytes, salt, iv, ctWithTag])
   }
 
   static decryptBytes(file: Uint8Array, password: string): Uint8Array {
-    const headerLen = MAGIC.length + SALT_LEN + IV_LEN
+    return BackupManager.decryptWithMagic(file, password, MAGIC)
+  }
+
+  static decryptWithMagic(file: Uint8Array, password: string, magic: string): Uint8Array {
+    const headerLen = magic.length + SALT_LEN + IV_LEN
     if (file.length <= headerLen + TAG_LEN) {
-      throw new Error('备份文件已损坏或不完整')
+      throw new Error('文件已损坏或不完整')
     }
-    for (let i = 0; i < MAGIC.length; i++) {
-      if (file[i] !== MAGIC.charCodeAt(i)) {
-        throw new Error('不是 Sdaily 备份文件')
+    for (let i = 0; i < magic.length; i++) {
+      if (file[i] !== magic.charCodeAt(i)) {
+        throw new Error('文件格式不匹配')
       }
     }
-    let pos = MAGIC.length
+    let pos = magic.length
     const salt = file.slice(pos, pos + SALT_LEN)
     pos += SALT_LEN
     const iv = file.slice(pos, pos + IV_LEN)

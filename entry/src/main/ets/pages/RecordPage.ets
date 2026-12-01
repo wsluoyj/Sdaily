@@ -1,7 +1,19 @@
-import { RecordItem, Partner } from '../model/RecordTypes'
+import { RecordItem, Partner, PrefKeys } from '../model/RecordTypes'
 import { Db } from '../model/Db'
 import { Theme, METHOD_NAMES } from '../theme/Theme'
 import { promptAction } from '@kit.ArkUI'
+
+/** 上次新建记录时的表单快照（时间、时长、备注不预填） */
+interface LastForm {
+  method: number
+  toys: boolean
+  rating: number
+  partnerId: number
+  location: string
+  extraOut: boolean
+  intraIn: boolean
+  protectedAct: boolean
+}
 
 @Component
 export struct RecordPage {
@@ -51,9 +63,28 @@ export struct RecordPage {
       const p = (n: number): string => n < 10 ? '0' + n : '' + n
       this.dateText = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
       this.timeText = `${p(d.getHours())}:${p(d.getMinutes())}`
-      // 性生活默认体内，且默认已防护
+      // 性生活默认体内，且默认已防护（首次使用的兜底值）
       this.intraIn = true
       this.protectedAct = true
+      // 后续新建沿用上次选择的方式 / 器具 / 满意度 / 伴侣 / 地点 / 防护等
+      Db.getPref(PrefKeys.lastForm, '').then((s: string) => {
+        if (this.destroyed || this.editing !== null || s === '') {
+          return
+        }
+        try {
+          const f = JSON.parse(s) as LastForm
+          this.method = f.method
+          this.toys = f.toys
+          this.rating = f.rating
+          this.partnerId = f.partnerId
+          this.location = f.location
+          this.extraOut = f.extraOut
+          this.intraIn = f.intraIn
+          this.protectedAct = f.protectedAct
+        } catch (e) {
+          // 旧版本或损坏的偏好数据：保持首次默认值
+        }
+      })
     }
     setTimeout(() => {
       animateTo({ duration: 280, curve: Curve.EaseOut }, () => {
@@ -146,6 +177,18 @@ export struct RecordPage {
     } else {
       await Db.addRecord(r)
     }
+    // 记住本次选择，供下次新建时预填
+    const last: LastForm = {
+      method: this.method,
+      toys: this.toys,
+      rating: this.rating,
+      partnerId: this.partnerId,
+      location: r.location,
+      extraOut: this.extraOut,
+      intraIn: this.intraIn,
+      protectedAct: r.protectedAct
+    }
+    await Db.setPref(PrefKeys.lastForm, JSON.stringify(last))
     promptAction.showToast({ message: '已保存' })
     this.onSaved()
   }

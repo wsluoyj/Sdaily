@@ -1,6 +1,7 @@
 import { Partner, PrefKeys } from '../model/RecordTypes'
 import { Db } from '../model/Db'
 import { BackupManager, BackupData } from '../model/BackupManager'
+import { ExcelManager } from '../model/ExcelManager'
 import { AppLock } from '../model/AppLock'
 import { CHANGELOG, ChangelogEntry } from '../model/Changelog'
 import { Theme } from '../theme/Theme'
@@ -30,14 +31,17 @@ export struct MinePage {
   @State nameInput: string = ''
 
   // 备份密码弹窗 / 恢复确认
+  // pwAction: mbakExport | mbakImport | xlsxExport | xlsxImport
   @State showPwDlg: boolean = false
-  @State pwModeExport: boolean = true
+  @State pwAction: string = 'mbakExport'
   @State pw: string = ''
   @State pw2: string = ''
   private exportUri: string = ''
   private importUri: string = ''
+  private xlsxPassword: string = ''
   @State pendingData: BackupData | null = null
   @State showPreview: boolean = false
+  @State previewSource: string = 'mbak'
 
   // 忙碌遮罩
   @State busy: boolean = false
@@ -169,7 +173,7 @@ export struct MinePage {
       this.exportUri = result[0]
       this.pw = ''
       this.pw2 = ''
-      this.pwModeExport = true
+      this.pwAction = 'mbakExport'
       this.showPwDlg = true
     })
   }
@@ -187,17 +191,143 @@ export struct MinePage {
       this.importUri = result[0]
       this.pw = ''
       this.pw2 = ''
-      this.pwModeExport = false
+      this.pwAction = 'mbakImport'
       this.showPwDlg = true
     })
   }
 
+  // ---------- Excel 导出 / 导入 ----------
+
+  /** Excel 导出：先设置密码（可留空不加密），再选保存位置 */
+  pickExportXlsx(): void {
+    this.pw = ''
+    this.pw2 = ''
+    this.pwAction = 'xlsxExport'
+    this.showPwDlg = true
+  }
+
+  private doExportXlsx(password: string): void {
+    const ctx = getContext(this) as common.UIAbilityContext
+    const opts = new picker.DocumentSaveOptions()
+    const d = new Date()
+    const pad = (n: number): string => n < 10 ? '0' + n : '' + n
+    const stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}` +
+      `-${pad(d.getHours())}${pad(d.getMinutes())}`
+    const ext = password === '' ? 'xlsx' : 'sdxlsx'
+    opts.newFileNames = [`sdaily-records-${stamp}.${ext}`]
+    const view = new picker.DocumentViewPicker(ctx)
+    view.save(opts, (err: BusinessError, result: string[]) => {
+      if (err || !result || result.length === 0) {
+        return
+      }
+      this.exportXlsxTo(result[0], password)
+    })
+  }
+
+  private async exportXlsxTo(uri: string, password: string): Promise<void> {
+    this.busy = true
+    this.busyText = '正在导出表格…'
+    try {
+      const bytes = await ExcelManager.exportBytes(password)
+      const f = fs.openSync(uri, fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC)
+      fs.writeSync(f.fd, bytes.buffer as ArrayBuffer)
+      fs.fsyncSync(f.fd)
+      fs.closeSync(f)
+      await Db.setPref(PrefKeys.lastBackup, Db.now())
+      this.toast(password === '' ? 'Excel 表格已导出' : '加密 Excel 表格已导出')
+    } catch (e) {
+      this.toast('导出失败，请重试')
+    }
+    this.busy = false
+  }
+
+  /** Excel 导入：选中后自动识别是否加密 */
+  pickImportXlsx(): void {
+    const ctx = getContext(this) as common.UIAbilityContext
+    const opts = new picker.DocumentSelectOptions()
+    opts.maxSelectNumber = 1
+    opts.fileSuffixFilters = ['.xlsx', '.sdxlsx']
+    const view = new picker.DocumentViewPicker(ctx)
+    view.select(opts, (err: BusinessError, result: string[]) => {
+      if (err || !result || result.length === 0) {
+        return
+      }
+      this.readXlsx(result[0])
+    })
+  }
+
+  private async readXlsx(uri: string): Promise<void> {
+    this.busy = true
+    this.busyText = '正在读取表格…'
+    try {
+      const f = fs.openSync(uri, fs.OpenMode.READ_ONLY)
+      const st = fs.statSync(f.fd)
+      const buf = new ArrayBuffer(st.size)
+      fs.readSync(f.fd, buf)
+      fs.closeSync(f)
+      const bytes = new Uint8Array(buf)
+      if (ExcelManager.isEncrypted(bytes)) {
+        this.importUri = uri
+        this.pw = ''
+        this.pw2 = ''
+        this.pwAction = 'xlsxImport'
+        this.showPwDlg = true
+        this.busy = false
+        return
+      }
+      const data = await ExcelManager.parseBytes(bytes, '')
+      this.pendingData = data
+      this.previewSource = 'xlsx'
+      this.showPreview = true
+    } catch (e) {
+      this.toast((e as Error).message)
+    }
+    this.busy = false
+  }
+
   async confirmPw(): Promise<void> {
-    if (this.pw.length < 4) {
+    const needPw = !(this.pwAction === 'xlsxExport' && this.pw === '')
+    if (needPw && this.pw.length < 4) {
       this.toast('密码至少 4 位')
       return
     }
-    if (this.pwModeExport) {
+    if (this.pwAction === 'mbakExport' || this.pwAction === 'xlsxExport') {
+      if (this.pw !== this.pw2) {
+        this.toast('两次输入的密码不一致')
+        return
+      }
+    }
+    if (this.pwAction === 'xlsxExport') {
+      this.showPwDlg = false
+      const pwd = this.pw
+      this.pw = ''
+      this.pw2 = ''
+      this.doExportXlsx(pwd)
+      return
+    }
+    if (this.pwAction === 'xlsxImport') {
+      this.showPwDlg = false
+      this.busy = true
+      this.busyText = '正在解密…'
+      try {
+        const f = fs.openSync(this.importUri, fs.OpenMode.READ_ONLY)
+        const st = fs.statSync(f.fd)
+        const buf = new ArrayBuffer(st.size)
+        fs.readSync(f.fd, buf)
+        fs.closeSync(f)
+        const data = await ExcelManager.parseBytes(new Uint8Array(buf), this.pw)
+        this.pendingData = data
+        this.previewSource = 'xlsx'
+        this.showPreview = true
+      } catch (e) {
+        this.toast((e as Error).message)
+      }
+      this.busy = false
+      this.pw = ''
+      this.pw2 = ''
+      return
+    }
+    if (this.pwAction === 'mbakExport') {
       if (this.pw !== this.pw2) {
         this.toast('两次输入的密码不一致')
         return
@@ -231,6 +361,7 @@ export struct MinePage {
         fs.closeSync(f)
         const data = BackupManager.parseBytes(new Uint8Array(buf), this.pw)
         this.pendingData = data
+        this.previewSource = 'mbak'
         this.showPwDlg = false
         this.showPreview = true
       } catch (e) {
@@ -249,10 +380,11 @@ export struct MinePage {
     }
     this.showPreview = false
     this.busy = true
-    this.busyText = '正在恢复…'
+    this.busyText = this.previewSource === 'xlsx' ? '正在导入…' : '正在恢复…'
     try {
       await BackupManager.apply(data)
-      this.toast(`恢复完成：${data.partners.length} 位伴侣 · ${data.records.length} 条记录`)
+      const verb = this.previewSource === 'xlsx' ? '导入完成' : '恢复完成'
+      this.toast(`${verb}：${data.partners.length} 位伴侣 · ${data.records.length} 条记录`)
       this.pendingData = null
       this.reload()
       this.onDataChanged()
@@ -452,6 +584,14 @@ export struct MinePage {
               this.ArrowRow(AppIcon.BACKUP, '恢复加密备份', '从文件恢复，将覆盖当前数据', () => {
                 this.pickImport()
               })
+              Divider().color(Theme.lineSoft).strokeWidth(1).margin({ left: 62 })
+              this.ArrowRow(AppIcon.BACKUP, '导出 Excel 表格', '.xlsx · 可设置密码加密保护', () => {
+                this.pickExportXlsx()
+              })
+              Divider().color(Theme.lineSoft).strokeWidth(1).margin({ left: 62 })
+              this.ArrowRow(AppIcon.BACKUP, '导入 Excel 表格', '从表格恢复，将覆盖当前数据', () => {
+                this.pickImportXlsx()
+              })
             }
             .width('100%')
             .borderRadius(16)
@@ -576,20 +716,51 @@ export struct MinePage {
     .height('100%')
   }
 
+  private isPwExport(): boolean {
+    return this.pwAction === 'mbakExport' || this.pwAction === 'xlsxExport'
+  }
+
+  private pwTitle(): string {
+    if (this.pwAction === 'mbakExport') {
+      return '设置备份密码'
+    }
+    if (this.pwAction === 'xlsxExport') {
+      return '设置表格密码'
+    }
+    if (this.pwAction === 'xlsxImport') {
+      return '输入表格密码'
+    }
+    return '输入备份密码'
+  }
+
+  private pwSubtitle(): string {
+    if (this.pwAction === 'mbakExport') {
+      return '密码用于加密备份文件，请妥善保管，忘记后无法恢复'
+    }
+    if (this.pwAction === 'xlsxExport') {
+      return '密码用于加密表格文件；留空则导出未加密的 .xlsx'
+    }
+    if (this.pwAction === 'xlsxImport') {
+      return '该表格已加密，需用导出时的密码解密'
+    }
+    return '该文件由 Sdaily 加密，需用导出时的密码解密'
+  }
+
   @Builder
   PasswordDialog() {
     Stack() {
       this.Scrim()
       Column() {
-        Text(this.pwModeExport ? '设置备份密码' : '输入备份密码')
+        Text(this.pwTitle())
           .fontSize(17)
           .fontWeight(FontWeight.Bold)
           .fontColor(Theme.text)
-        Text(this.pwModeExport ? '密码用于加密备份文件，请妥善保管，忘记后无法恢复' : '该文件由 Sdaily 加密，需用导出时的密码解密')
+        Text(this.pwSubtitle())
           .fontSize(12)
           .fontColor(Theme.textSub)
           .margin({ top: 8 })
-        TextInput({ text: this.pw, placeholder: '密码（至少 4 位）' })
+        TextInput({ text: this.pw,
+          placeholder: this.pwAction === 'xlsxExport' ? '密码（至少 4 位，留空不加密）' : '密码（至少 4 位）' })
           .type(InputType.Password)
           .margin({ top: 14 })
           .height(46)
@@ -598,7 +769,7 @@ export struct MinePage {
           .onChange((v: string) => {
             this.pw = v
           })
-        if (this.pwModeExport) {
+        if (this.isPwExport()) {
           TextInput({ text: this.pw2, placeholder: '再次输入密码' })
             .type(InputType.Password)
             .margin({ top: 10 })
@@ -614,7 +785,7 @@ export struct MinePage {
             this.showPwDlg = false
           })
           Divider().vertical(true).height(22).color(Theme.lineSoft)
-          this.DialogButton(this.pwModeExport ? '导出' : '解密', true, () => {
+          this.DialogButton(this.isPwExport() ? '导出' : '解密', true, () => {
             this.confirmPw()
           })
         }
@@ -636,17 +807,19 @@ export struct MinePage {
     Stack() {
       this.Scrim()
       Column() {
-        Text('确认恢复备份？')
+        Text(this.previewSource === 'xlsx' ? '确认导入表格？' : '确认恢复备份？')
           .fontSize(17)
           .fontWeight(FontWeight.Bold)
           .fontColor(Theme.text)
         if (this.pendingData !== null) {
-          Text(`备份包含 ${this.pendingData!.partners.length} 位伴侣、${this.pendingData!.records.length} 条记录。`)
+          Text(`${this.previewSource === 'xlsx' ? '表格' : '备份'}包含 ${this.pendingData!.partners.length} 位伴侣、${this.pendingData!.records.length} 条记录。`)
             .fontSize(13)
             .fontColor(Theme.text)
             .margin({ top: 10 })
         }
-        Text('恢复后将覆盖当前全部数据，建议先导出一份当前备份。')
+        Text(this.previewSource === 'xlsx'
+          ? '导入后将覆盖当前全部数据；伴侣按表格中的名称重建，归档状态不保留。'
+          : '恢复后将覆盖当前全部数据，建议先导出一份当前备份。')
           .fontSize(12)
           .fontColor(Theme.textSub)
           .margin({ top: 8 })
@@ -656,7 +829,7 @@ export struct MinePage {
             this.pendingData = null
           })
           Divider().vertical(true).height(22).color(Theme.lineSoft)
-          this.DialogButton('恢复', true, () => {
+          this.DialogButton(this.previewSource === 'xlsx' ? '导入' : '恢复', true, () => {
             this.confirmRestore()
           })
         }
