@@ -31,26 +31,62 @@ export class RecordItem {
   }
 }
 
-/** 性生活行为可选项（存储键 / 显示名） */
-export const ACT_KEYS: string[] = ['oral', 'chest', 'foot', 'anal']
-export const ACT_NAMES: string[] = ['口交', '胸交', '足交', '后庭']
+/** 性生活行为可选项（存储键 / 显示名）；最后一项为自定义「其他」 */
+export const ACT_KEYS: string[] = ['oral', 'chest', 'foot', 'anal', 'other']
+export const ACT_NAMES: string[] = ['口交', '胸交', '足交', '后庭', '其他']
+const OTHER_PREFIX: string = 'other:'
 
-/** "oral,anal" -> ["口交", "后庭"] */
+/** "oral,anal" -> ["口交", "后庭"]；"other:按摩" -> ["按摩"] */
 export function actNames(acts: string): string[] {
   const out: string[] = []
   if (acts === '') {
     return out
   }
   for (const k of acts.split(',')) {
-    const i = ACT_KEYS.indexOf(k)
-    if (i >= 0) {
-      out.push(ACT_NAMES[i])
+    if (k.startsWith(OTHER_PREFIX)) {
+      const t = k.substring(OTHER_PREFIX.length).trim()
+      if (t !== '') {
+        out.push(t)
+      }
+    } else if (k === 'other') {
+      out.push('其他')
+    } else {
+      const i = ACT_KEYS.indexOf(k)
+      if (i >= 0 && i < ACT_NAMES.length - 1) {
+        out.push(ACT_NAMES[i])
+      }
     }
   }
   return out
 }
 
-/** ["口交","后庭"] 或 "口交、后庭" -> "oral,anal" */
+/** 取「其他」的自定义文本（无则为空） */
+export function actOtherText(acts: string): string {
+  if (acts === '') {
+    return ''
+  }
+  for (const k of acts.split(',')) {
+    if (k.startsWith(OTHER_PREFIX)) {
+      return k.substring(OTHER_PREFIX.length)
+    }
+  }
+  return ''
+}
+
+/** 是否勾选了「其他」 */
+export function hasOtherAct(acts: string): boolean {
+  if (acts === '') {
+    return false
+  }
+  for (const k of acts.split(',')) {
+    if (k === 'other' || k.startsWith(OTHER_PREFIX)) {
+      return true
+    }
+  }
+  return false
+}
+
+/** ["口交","后庭"] 或 "口交、后庭" -> "oral,anal"；无法识别的项归入 other:文本 */
 export function actsFromNames(text: string): string {
   const keys: string[] = []
   const parts = text.split(/[、,，\/]/)
@@ -60,8 +96,13 @@ export function actsFromNames(text: string): string {
       continue
     }
     const i = ACT_NAMES.indexOf(name)
-    if (i >= 0 && keys.indexOf(ACT_KEYS[i]) < 0) {
+    if (i >= 0 && i < ACT_KEYS.length - 1 && keys.indexOf(ACT_KEYS[i]) < 0) {
       keys.push(ACT_KEYS[i])
+    } else if (i < 0) {
+      const other = `${OTHER_PREFIX}${name}`
+      if (keys.indexOf(other) < 0) {
+        keys.push(other)
+      }
     }
   }
   return keys.join(',')

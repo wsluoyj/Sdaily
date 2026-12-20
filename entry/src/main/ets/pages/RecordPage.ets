@@ -1,4 +1,4 @@
-import { RecordItem, Partner, PrefKeys, ACT_KEYS, ACT_NAMES } from '../model/RecordTypes'
+import { RecordItem, Partner, PrefKeys, ACT_KEYS, ACT_NAMES, actOtherText, hasOtherAct } from '../model/RecordTypes'
 import { Db } from '../model/Db'
 import { LocationHelper } from '../model/LocationHelper'
 import { Theme, METHOD_NAMES } from '../theme/Theme'
@@ -27,6 +27,7 @@ export struct RecordPage {
   @State method: number = 0
   @State toys: boolean = false
   @State acts: string = ''
+  @State actOther: string = ''
   @State locating: boolean = false
   @State durationText: string = ''
   @State rating: number = 0
@@ -54,6 +55,7 @@ export struct RecordPage {
       this.method = e.method
       this.toys = e.toys
       this.acts = e.acts
+      this.actOther = actOtherText(e.acts)
       this.durationText = e.durationMin > 0 ? `${e.durationMin}` : ''
       this.rating = e.rating
       this.partnerId = e.partnerId
@@ -82,6 +84,7 @@ export struct RecordPage {
           this.method = f.method
           this.toys = f.toys
           this.acts = f.acts === undefined ? '' : f.acts
+          this.actOther = actOtherText(this.acts)
           this.rating = f.rating
           this.partnerId = f.partnerId
           this.location = f.location
@@ -150,12 +153,31 @@ export struct RecordPage {
   }
 
   private hasAct(idx: number): boolean {
-    return this.acts !== '' && this.acts.split(',').indexOf(ACT_KEYS[idx]) >= 0
+    const key = ACT_KEYS[idx]
+    if (key === 'other') {
+      return hasOtherAct(this.acts)
+    }
+    return this.acts !== '' && this.acts.split(',').indexOf(key) >= 0
   }
 
   private toggleAct(idx: number): void {
     const key = ACT_KEYS[idx]
     const arr: string[] = this.acts === '' ? [] : this.acts.split(',')
+    if (key === 'other') {
+      if (hasOtherAct(this.acts)) {
+        const keep: string[] = []
+        for (const k of arr) {
+          if (k !== 'other' && !k.startsWith('other:')) {
+            keep.push(k)
+          }
+        }
+        this.acts = keep.join(',')
+      } else {
+        arr.push('other')
+        this.acts = arr.join(',')
+      }
+      return
+    }
     const i = arr.indexOf(key)
     if (i >= 0) {
       arr.splice(i, 1)
@@ -163,6 +185,23 @@ export struct RecordPage {
       arr.push(key)
     }
     this.acts = arr.join(',')
+  }
+
+  /** 保存前把「其他」项合并为 other:自定义文本 */
+  private buildActs(): string {
+    if (!hasOtherAct(this.acts)) {
+      return this.acts
+    }
+    const out: string[] = []
+    for (const k of this.acts.split(',')) {
+      if (k === '' || k === 'other' || k.startsWith('other:')) {
+        continue
+      }
+      out.push(k)
+    }
+    const t = this.actOther.trim()
+    out.push(t === '' ? 'other' : `other:${t}`)
+    return out.join(',')
   }
 
   /** 读取当前位置并填入地点（地图服务不可用时填入经纬度） */
@@ -200,7 +239,7 @@ export struct RecordPage {
     r.updated = now
     r.method = this.method
     r.toys = this.method === 1 && this.toys
-    r.acts = this.method === 0 ? this.acts : ''
+    r.acts = this.method === 0 ? this.buildActs() : ''
     r.durationMin = this.durationText === '' ? -1 : (parseInt(this.durationText) || -1)
     r.rating = this.rating
     r.partnerId = this.partnerId
@@ -403,6 +442,17 @@ export struct RecordPage {
                 }, (name: string) => name)
               }
               .width('100%')
+              if (hasOtherAct(this.acts)) {
+                TextInput({ text: this.actOther, placeholder: '填写其他行为内容' })
+                  .width('100%')
+                  .height(46)
+                  .borderRadius(12)
+                  .backgroundColor(Theme.input)
+                  .margin({ top: 2 })
+                  .onChange((v: string) => {
+                    this.actOther = v
+                  })
+              }
             }
 
             // 开关组
