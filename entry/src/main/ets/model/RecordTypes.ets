@@ -96,9 +96,12 @@ export function actsFromNames(text: string): string {
       continue
     }
     const i = ACT_NAMES.indexOf(name)
-    if (i >= 0 && i < ACT_KEYS.length - 1 && keys.indexOf(ACT_KEYS[i]) < 0) {
-      keys.push(ACT_KEYS[i])
-    } else if (i < 0) {
+    if (i >= 0) {
+      // 「其他」对应键 other，其余为固定键
+      if (keys.indexOf(ACT_KEYS[i]) < 0) {
+        keys.push(ACT_KEYS[i])
+      }
+    } else {
       const other = `${OTHER_PREFIX}${name}`
       if (keys.indexOf(other) < 0) {
         keys.push(other)

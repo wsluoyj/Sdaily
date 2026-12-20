@@ -5,11 +5,10 @@ import { Theme, METHOD_NAMES } from '../theme/Theme'
 import { promptAction } from '@kit.ArkUI'
 import { common } from '@kit.AbilityKit'
 
-/** 上次新建记录时的表单快照（时间、时长、备注不预填） */
+/** 上次新建记录时的表单快照（时间、行为、时长、备注不预填） */
 interface LastForm {
   method: number
   toys: boolean
-  acts: string
   rating: number
   partnerId: number
   location: string
@@ -28,6 +27,7 @@ export struct RecordPage {
   @State toys: boolean = false
   @State acts: string = ''
   @State actOther: string = ''
+  @State actOtherFocus: boolean = false
   @State locating: boolean = false
   @State durationText: string = ''
   @State rating: number = 0
@@ -75,6 +75,7 @@ export struct RecordPage {
       this.intraIn = true
       this.protectedAct = true
       // 后续新建沿用上次选择的方式 / 器具 / 满意度 / 伴侣 / 地点 / 防护等
+      // 行为（acts）与「其他」自定义内容不预填，每次新建都从空开始
       Db.getPref(PrefKeys.lastForm, '').then((s: string) => {
         if (this.destroyed || this.editing !== null || s === '') {
           return
@@ -83,8 +84,6 @@ export struct RecordPage {
           const f = JSON.parse(s) as LastForm
           this.method = f.method
           this.toys = f.toys
-          this.acts = f.acts === undefined ? '' : f.acts
-          this.actOther = actOtherText(this.acts)
           this.rating = f.rating
           this.partnerId = f.partnerId
           this.location = f.location
@@ -172,6 +171,7 @@ export struct RecordPage {
           }
         }
         this.acts = keep.join(',')
+        this.actOtherFocus = false
       } else {
         arr.push('other')
         this.acts = arr.join(',')
@@ -199,7 +199,8 @@ export struct RecordPage {
       }
       out.push(k)
     }
-    const t = this.actOther.trim()
+    // 逗号、顿号、斜杠是 acts / Excel 的字段分隔符，自定义内容中的这些字符替换为空格，避免往返被拆分
+    const t = this.actOther.trim().replace(/[,，、\/]/g, ' ')
     out.push(t === '' ? 'other' : `other:${t}`)
     return out.join(',')
   }
@@ -221,7 +222,9 @@ export struct RecordPage {
         promptAction.showToast({ message: '定位失败，请检查系统定位开关与权限是否开启' })
       }
     }
-    this.locating = false
+    if (!this.destroyed) {
+      this.locating = false
+    }
   }
 
   async save(): Promise<void> {
@@ -260,11 +263,10 @@ export struct RecordPage {
     } else {
       await Db.addRecord(r)
     }
-    // 记住本次选择，供下次新建时预填
+    // 记住本次选择，供下次新建时预填（行为不记住）
     const last: LastForm = {
       method: this.method,
       toys: this.toys,
-      acts: r.acts,
       rating: this.rating,
       partnerId: this.partnerId,
       location: r.location,
@@ -443,12 +445,20 @@ export struct RecordPage {
               }
               .width('100%')
               if (hasOtherAct(this.acts)) {
-                TextInput({ text: this.actOther, placeholder: '填写其他行为内容' })
+                // 未聚焦时显示灰字提示「请填写」，点击输入框（聚焦）即消失
+                TextInput({ text: this.actOther, placeholder: this.actOtherFocus ? '' : '请填写' })
                   .width('100%')
                   .height(46)
                   .borderRadius(12)
                   .backgroundColor(Theme.input)
+                  .placeholderColor(Theme.line)
                   .margin({ top: 2 })
+                  .onFocus(() => {
+                    this.actOtherFocus = true
+                  })
+                  .onBlur(() => {
+                    this.actOtherFocus = false
+                  })
                   .onChange((v: string) => {
                     this.actOther = v
                   })

@@ -570,6 +570,8 @@ export class ExcelManager {
       } else {
         r.partnerId = -1
       }
+      // 分配唯一 id：导入后整体替换写入，id 重复会触发主键冲突
+      r.id = data.records.length + 1
       data.records.push(r)
     }
     return data
