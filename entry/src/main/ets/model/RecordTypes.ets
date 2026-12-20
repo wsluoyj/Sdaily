@@ -8,6 +8,7 @@ export class RecordItem {
   time: string = ''          // HH:mm
   method: number = 0         // 0性生活 1自慰 2春梦 3其他
   toys: boolean = false      // 自慰·使用器具
+  acts: string = ''          // 性生活行为，逗号分隔：oral,chest,foot,anal
   durationMin: number = -1   // 时长(分)，-1=未填
   rating: number = 0         // 满意度 1-5，0=未评
   partnerId: number = -1     // 伴侣，-1=无
@@ -22,8 +23,48 @@ export class RecordItem {
   methodLabel(): string {
     let label = (this.method >= 0 && this.method <= 3) ? ['性生活', '自慰', '春梦', '其他'][this.method] : '其他'
     if (this.method === 1 && this.toys) label = '自慰 · 器具'
+    if (this.method === 0) {
+      const names = actNames(this.acts)
+      if (names.length > 0) label = `${label} · ${names.join('、')}`
+    }
     return label
   }
+}
+
+/** 性生活行为可选项（存储键 / 显示名） */
+export const ACT_KEYS: string[] = ['oral', 'chest', 'foot', 'anal']
+export const ACT_NAMES: string[] = ['口交', '胸交', '足交', '后庭']
+
+/** "oral,anal" -> ["口交", "后庭"] */
+export function actNames(acts: string): string[] {
+  const out: string[] = []
+  if (acts === '') {
+    return out
+  }
+  for (const k of acts.split(',')) {
+    const i = ACT_KEYS.indexOf(k)
+    if (i >= 0) {
+      out.push(ACT_NAMES[i])
+    }
+  }
+  return out
+}
+
+/** ["口交","后庭"] 或 "口交、后庭" -> "oral,anal" */
+export function actsFromNames(text: string): string {
+  const keys: string[] = []
+  const parts = text.split(/[、,，\/]/)
+  for (const p of parts) {
+    const name = p.trim()
+    if (name === '') {
+      continue
+    }
+    const i = ACT_NAMES.indexOf(name)
+    if (i >= 0 && keys.indexOf(ACT_KEYS[i]) < 0) {
+      keys.push(ACT_KEYS[i])
+    }
+  }
+  return keys.join(',')
 }
 
 export class Partner {

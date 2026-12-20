@@ -4,6 +4,7 @@
     { "name": "ability_desc", "value": "Sdaily 主能力" },
     { "name": "app_name", "value": "私迹" },
     { "name": "EntryAbility_desc", "value": "Sdaily 主能力" },
-    { "name": "EntryAbility_label", "value": "私迹" }
+    { "name": "EntryAbility_label", "value": "私迹" },
+    { "name": "location_reason", "value": "用于在记录中自动填写当前所在位置" }
   ]
 }

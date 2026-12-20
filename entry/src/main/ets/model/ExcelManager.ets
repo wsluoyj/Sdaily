@@ -1,7 +1,7 @@
 import { util } from '@kit.ArkTS'
 import { zlib } from '@kit.BasicServicesKit'
 import { fileIo as fs } from '@kit.CoreFileKit'
-import { RecordItem, Partner } from './RecordTypes'
+import { RecordItem, Partner, actNames, actsFromNames } from './RecordTypes'
 import { Db } from './Db'
 import { BackupManager, BackupData } from './BackupManager'
 
@@ -20,7 +20,7 @@ interface ZipEntry {
 const XLSX_MAGIC: string = 'SDXLS01'
 
 const HEADERS: string[] = [
-  '日期', '时间', '方式', '使用器具', '时长(分钟)', '满意度', '伴侣', '地点', '内射', '防护', '备注', '创建时间', '更新时间'
+  '日期', '时间', '方式', '行为', '使用器具', '时长(分钟)', '满意度', '伴侣', '地点', '内射', '防护', '备注', '创建时间', '更新时间'
 ]
 
 const METHOD_TEXT: string[] = ['性生活', '自慰', '春梦', '其他']
@@ -267,7 +267,8 @@ export class ExcelManager {
       rows.push([
         r.date,
         r.time,
-        r.methodLabel(),
+        METHOD_TEXT[r.method] ?? '其他',
+        actNames(r.acts).join('、'),
         ExcelManager.yesNo(r.toys),
         r.durationMin > 0 ? `${r.durationMin}` : '',
         r.rating > 0 ? `${r.rating}` : '',
@@ -501,6 +502,7 @@ export class ExcelManager {
       throw new Error('表格缺少「日期/时间/方式」列，请使用本应用导出的表格')
     }
     const cToys = col('使用器具')
+    const cActs = col('行为')
     const cDur = col('时长(分钟)')
     const cRating = col('满意度')
     const cPartner = col('伴侣')
@@ -534,6 +536,7 @@ export class ExcelManager {
       const methodText = cell(cMethod)
       r.method = ExcelManager.methodFromText(methodText)
       r.toys = r.method === 1 && (ExcelManager.boolFromText(cell(cToys)) || methodText.includes('器具'))
+      r.acts = r.method === 0 ? actsFromNames(cell(cActs)) : ''
       const durText = cell(cDur)
       const dur = parseInt(durText, 10)
       r.durationMin = isNaN(dur) ? -1 : dur

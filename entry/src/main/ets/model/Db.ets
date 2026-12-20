@@ -46,6 +46,7 @@ export class Db {
         time TEXT NOT NULL,
         method INTEGER NOT NULL,
         toys INTEGER NOT NULL DEFAULT 0,
+        acts TEXT NOT NULL DEFAULT '',
         durationMin INTEGER NOT NULL DEFAULT -1,
         rating INTEGER NOT NULL DEFAULT 0,
         partnerId INTEGER NOT NULL DEFAULT -1,
@@ -62,6 +63,12 @@ export class Db {
         key TEXT PRIMARY KEY,
         value TEXT NOT NULL DEFAULT ''
       )`)
+    // 旧版本升级：补充 records.acts 列（重复添加会抛错，忽略即可）
+    try {
+      await Db.store.executeSql(`ALTER TABLE records ADD COLUMN acts TEXT NOT NULL DEFAULT ''`)
+    } catch (e) {
+      // 列已存在
+    }
   }
 
   static now(): string {
@@ -79,6 +86,7 @@ export class Db {
     r.time = rs.getString(rs.getColumnIndex('time'))
     r.method = rs.getLong(rs.getColumnIndex('method'))
     r.toys = rs.getLong(rs.getColumnIndex('toys')) === 1
+    r.acts = rs.getString(rs.getColumnIndex('acts'))
     r.durationMin = rs.getLong(rs.getColumnIndex('durationMin'))
     r.rating = rs.getLong(rs.getColumnIndex('rating'))
     r.partnerId = rs.getLong(rs.getColumnIndex('partnerId'))
@@ -103,7 +111,7 @@ export class Db {
     const s = Db.requireStore()
     const bucket: relationalStore.ValuesBucket = {
       'date': r.date, 'time': r.time, 'method': r.method,
-      'toys': r.toys ? 1 : 0, 'durationMin': r.durationMin, 'rating': r.rating,
+      'toys': r.toys ? 1 : 0, 'acts': r.acts, 'durationMin': r.durationMin, 'rating': r.rating,
       'partnerId': r.partnerId, 'partnerName': r.partnerName,
       'location': r.location, 'internal': r.internal,
       'protectedAct': r.protectedAct ? 1 : 0, 'note': r.note,
@@ -116,7 +124,7 @@ export class Db {
     const s = Db.requireStore()
     const bucket: relationalStore.ValuesBucket = {
       'date': r.date, 'time': r.time, 'method': r.method,
-      'toys': r.toys ? 1 : 0, 'durationMin': r.durationMin, 'rating': r.rating,
+      'toys': r.toys ? 1 : 0, 'acts': r.acts, 'durationMin': r.durationMin, 'rating': r.rating,
       'partnerId': r.partnerId, 'partnerName': r.partnerName,
       'location': r.location, 'internal': r.internal,
       'protectedAct': r.protectedAct ? 1 : 0, 'note': r.note,
@@ -149,7 +157,7 @@ export class Db {
       for (const r of records) {
         const rb: relationalStore.ValuesBucket = {
           'id': r.id, 'date': r.date, 'time': r.time, 'method': r.method,
-          'toys': r.toys ? 1 : 0, 'durationMin': r.durationMin, 'rating': r.rating,
+          'toys': r.toys ? 1 : 0, 'acts': r.acts, 'durationMin': r.durationMin, 'rating': r.rating,
           'partnerId': r.partnerId, 'partnerName': r.partnerName,
           'location': r.location, 'internal': r.internal,
           'protectedAct': r.protectedAct ? 1 : 0, 'note': r.note,

@@ -21,6 +21,7 @@ interface RecordDto {
   id: number
   timeMs: number
   method: string
+  acts: string | null
   durationMin: number | null
   rating: number | null
   partnerId: number | null
@@ -196,6 +197,7 @@ export class BackupManager {
         id: r.id,
         timeMs: timeMs,
         method: METHOD_NAMES[r.method] ?? 'OTHER',
+        acts: r.acts !== '' ? r.acts : null,
         durationMin: r.durationMin > 0 ? r.durationMin : null,
         rating: r.rating > 0 ? r.rating : null,
         partnerId: r.partnerId >= 0 ? r.partnerId : null,
@@ -256,6 +258,7 @@ export class BackupManager {
       r.date = `${d.getFullYear()}-${BackupManager.pad2(d.getMonth() + 1)}-${BackupManager.pad2(d.getDate())}`
       r.time = `${BackupManager.pad2(d.getHours())}:${BackupManager.pad2(d.getMinutes())}`
       r.method = method
+      r.acts = dto.acts === null || dto.acts === undefined ? '' : dto.acts
       r.toys = dto.usedToy === true
       r.durationMin = dto.durationMin === null || dto.durationMin === undefined ? -1 : dto.durationMin
       r.rating = dto.rating === null || dto.rating === undefined ? 0 : dto.rating

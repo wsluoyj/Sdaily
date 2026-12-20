@@ -16,6 +16,11 @@ function entry(version: string, date: string, items: string[]): ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  entry('1.1.9', '2026-12-20', [
+    '性生活新增「行为」多选：口交、胸交、足交、后庭',
+    '地点支持点击「定位」自动获取当前位置并填写',
+    'Excel 导出/导入与加密备份同步新增行为字段'
+  ]),
   entry('1.1.8', '2026-12-01', [
     '新建记录自动沿用上次选择的方式、器具、满意度、伴侣、地点与防护设置',
     '新增数据导出为 Excel 表格（.xlsx），可设置密码加密保护',

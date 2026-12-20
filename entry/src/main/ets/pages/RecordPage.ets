@@ -1,12 +1,15 @@
-import { RecordItem, Partner, PrefKeys } from '../model/RecordTypes'
+import { RecordItem, Partner, PrefKeys, ACT_KEYS, ACT_NAMES } from '../model/RecordTypes'
 import { Db } from '../model/Db'
+import { LocationHelper } from '../model/LocationHelper'
 import { Theme, METHOD_NAMES } from '../theme/Theme'
 import { promptAction } from '@kit.ArkUI'
+import { common } from '@kit.AbilityKit'
 
 /** 上次新建记录时的表单快照（时间、时长、备注不预填） */
 interface LastForm {
   method: number
   toys: boolean
+  acts: string
   rating: number
   partnerId: number
   location: string
@@ -23,6 +26,8 @@ export struct RecordPage {
 
   @State method: number = 0
   @State toys: boolean = false
+  @State acts: string = ''
+  @State locating: boolean = false
   @State durationText: string = ''
   @State rating: number = 0
   @State partners: Partner[] = []
@@ -48,6 +53,7 @@ export struct RecordPage {
       this.recordId = e.id
       this.method = e.method
       this.toys = e.toys
+      this.acts = e.acts
       this.durationText = e.durationMin > 0 ? `${e.durationMin}` : ''
       this.rating = e.rating
       this.partnerId = e.partnerId
@@ -75,6 +81,7 @@ export struct RecordPage {
           const f = JSON.parse(s) as LastForm
           this.method = f.method
           this.toys = f.toys
+          this.acts = f.acts === undefined ? '' : f.acts
           this.rating = f.rating
           this.partnerId = f.partnerId
           this.location = f.location
@@ -142,6 +149,42 @@ export struct RecordPage {
     })
   }
 
+  private hasAct(idx: number): boolean {
+    return this.acts !== '' && this.acts.split(',').indexOf(ACT_KEYS[idx]) >= 0
+  }
+
+  private toggleAct(idx: number): void {
+    const key = ACT_KEYS[idx]
+    const arr: string[] = this.acts === '' ? [] : this.acts.split(',')
+    const i = arr.indexOf(key)
+    if (i >= 0) {
+      arr.splice(i, 1)
+    } else {
+      arr.push(key)
+    }
+    this.acts = arr.join(',')
+  }
+
+  /** 读取当前位置并填入地点（地图服务不可用时填入经纬度） */
+  async fillLocation(): Promise<void> {
+    if (this.locating) {
+      return
+    }
+    this.locating = true
+    try {
+      const ctx = getContext(this) as common.UIAbilityContext
+      const place = await LocationHelper.currentPlace(ctx)
+      if (!this.destroyed) {
+        this.location = place
+      }
+    } catch (e) {
+      if (!this.destroyed) {
+        promptAction.showToast({ message: '定位失败，请检查系统定位开关与权限是否开启' })
+      }
+    }
+    this.locating = false
+  }
+
   async save(): Promise<void> {
     const e = this.editing
     const now = Db.now()
@@ -157,6 +200,7 @@ export struct RecordPage {
     r.updated = now
     r.method = this.method
     r.toys = this.method === 1 && this.toys
+    r.acts = this.method === 0 ? this.acts : ''
     r.durationMin = this.durationText === '' ? -1 : (parseInt(this.durationText) || -1)
     r.rating = this.rating
     r.partnerId = this.partnerId
@@ -181,6 +225,7 @@ export struct RecordPage {
     const last: LastForm = {
       method: this.method,
       toys: this.toys,
+      acts: r.acts,
       rating: this.rating,
       partnerId: this.partnerId,
       location: r.location,
@@ -337,6 +382,29 @@ export struct RecordPage {
             }
             .width('100%')
 
+            // 性生活行为（可多选）
+            if (this.method === 0) {
+              this.SectionTitle('行为（可多选）')
+              Flex({ wrap: FlexWrap.Wrap }) {
+                ForEach(ACT_NAMES, (name: string, idx: number) => {
+                  Text(name)
+                    .fontSize(13)
+                    .fontWeight(this.hasAct(idx) ? FontWeight.Medium : FontWeight.Regular)
+                    .fontColor(this.hasAct(idx) ? Theme.white : Theme.text)
+                    .backgroundColor(this.hasAct(idx) ? Theme.methodColor(0) : Theme.input)
+                    .padding({ left: 16, right: 16, top: 7, bottom: 7 })
+                    .borderRadius(16)
+                    .margin({ right: 8, bottom: 8 })
+                    .scale({ x: this.hasAct(idx) ? 1.04 : 1, y: this.hasAct(idx) ? 1.04 : 1 })
+                    .animation({ duration: 150, curve: Curve.EaseOut })
+                    .onClick(() => {
+                      this.toggleAct(idx)
+                    })
+                }, (name: string) => name)
+              }
+              .width('100%')
+            }
+
             // 开关组
             Column({ space: 8 }) {
               if (this.method === 1) {
@@ -471,14 +539,29 @@ export struct RecordPage {
 
             // 地点
             this.SectionTitle('地点')
-            TextInput({ text: this.location, placeholder: '选填' })
-              .width('100%')
-              .height(46)
-              .borderRadius(12)
-              .backgroundColor(Theme.input)
-              .onChange((v: string) => {
-                this.location = v
-              })
+            Row({ space: 8 }) {
+              TextInput({ text: this.location, placeholder: '选填，可点击右侧「定位」' })
+                .layoutWeight(1)
+                .height(46)
+                .borderRadius(12)
+                .backgroundColor(Theme.input)
+                .onChange((v: string) => {
+                  this.location = v
+                })
+              Text(this.locating ? '定位中' : '定位')
+                .fontSize(14)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(this.locating ? Theme.textSub : Theme.primaryDark)
+                .textAlign(TextAlign.Center)
+                .height(46)
+                .padding({ left: 14, right: 14 })
+                .borderRadius(12)
+                .backgroundColor(Theme.primaryContainer)
+                .onClick(() => {
+                  this.fillLocation()
+                })
+            }
+            .width('100%')
 
             // 备注
             this.SectionTitle('备注')
