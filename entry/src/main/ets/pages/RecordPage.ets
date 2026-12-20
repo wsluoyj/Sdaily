@@ -538,6 +538,7 @@ export struct RecordPage {
               .height(46)
               .borderRadius(12)
               .backgroundColor(Theme.input)
+              .placeholderColor(Theme.line)
               .onChange((v: string) => {
                 this.durationText = v
               })
@@ -605,6 +606,7 @@ export struct RecordPage {
                 .height(46)
                 .borderRadius(12)
                 .backgroundColor(Theme.input)
+                .placeholderColor(Theme.line)
                 .onChange((v: string) => {
                   this.location = v
                 })
@@ -630,6 +632,7 @@ export struct RecordPage {
               .height(76)
               .borderRadius(12)
               .backgroundColor(Theme.input)
+              .placeholderColor(Theme.line)
               .onChange((v: string) => {
                 this.note = v
               })

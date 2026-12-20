@@ -16,6 +16,10 @@ function entry(version: string, date: string, items: string[]): ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  entry('1.1.11', '2026-12-20', [
+    '修复新建记录中地点、备注、时长输入框的提示文字颜色过浅、不易识别的问题',
+    '提示文字统一为与「其他」输入框一致的灰色样式'
+  ]),
   entry('1.1.10', '2026-12-20', [
     '修复导入 Excel 表格时记录 id 重复导致多条记录导入必然失败的问题',
     '修复导出的表格重新导入后「行为」中的「其他」丢失的问题',
